@@ -1604,12 +1604,19 @@ async function vsConnect(code){VS.code=code;VS.want=true;history.replaceState(nu
  if(!VS.ticket||VS.tcode!==code){const j=await api('/api/join',{code});if(j.error){toast('COULDN’T JOIN · '+String(j.error).toUpperCase());vsLeave();return}VS.ticket=j.ticket}VS.tcode=code;
  const path='/api/room/'+code+'/ws?t='+encodeURIComponent(VS.ticket);let opened=false;const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+path);VS.ws=ws;
  ws.onopen=()=>{opened=true;VS.tries=0;vsSend({t:'hello',id:VS.me,name:NAME})};
- ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
-  if(m.t==='state'){VS.st=m;vsUi()}
-  else if(m.t==='go')vsGo(m.game);
-  else if(m.t==='left'&&m.id!==VS.me){toast('⚠ '+String(m.name).toUpperCase()+' LEFT THE APP');SFX.bad()}};
+ ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}vsEvent(m)};
  ws.onclose=async e=>{if(VS.ws!==ws)return;VS.ws=null;if(e.code===4001||e.code===1008){toast('ROOM IS FULL');vsLeave();return}
-  if(!opened){console.warn('1v1 socket failed',e.code,e.reason);const why=await fetch(path).then(r=>r.json().then(j=>j.error||r.status)).catch(()=>'network');if(why==='bad_ticket')VS.ticket=null;if(VS.tries>=2){toast('1V1 CONNECTION FAILED · '+(why==='expected_websocket'?'WEBSOCKETS BLOCKED (CODE '+e.code+')':String(why).toUpperCase()));vsLeave();return}}if(VS.want&&VS.tries++<6)setTimeout(()=>{if(VS.want&&!VS.ws)vsConnect(code)},1500*VS.tries);else if(VS.want){toast('LOST THE 1V1 CONNECTION');vsLeave()}}}
+  if(!opened){console.warn('1v1 socket failed',e.code,e.reason);const why=await fetch(path).then(r=>r.json().then(j=>j.error||r.status)).catch(()=>'network');if(why==='bad_ticket')VS.ticket=null;if(why==='expected_websocket'&&VS.want){vsPoll(code);return}if(VS.tries>=2){toast('1V1 CONNECTION FAILED · '+(why==='expected_websocket'?'WEBSOCKETS BLOCKED (CODE '+e.code+')':String(why).toUpperCase()));vsLeave();return}}if(VS.want&&VS.tries++<6)setTimeout(()=>{if(VS.want&&!VS.ws)vsConnect(code)},1500*VS.tries);else if(VS.want){toast('LOST THE 1V1 CONNECTION');vsLeave()}}}
+function vsEvent(m){if(m.t==='state'){VS.st=m;vsUi()}else if(m.t==='go')vsGo(m.game);else if(m.t==='left'&&m.id!==VS.me){toast('⚠ '+String(m.name).toUpperCase()+' LEFT THE APP');SFX.bad()}}
+// Fallback when WebSockets are blocked (VPNs, some extensions/networks): poll the room over plain HTTPS.
+function vsPoll(code){console.warn('1v1: WebSockets blocked, using polling');const path='/api/room/'+code+'/poll?t='+encodeURIComponent(VS.ticket);let out=[{t:'hello',id:VS.me,name:NAME}],since=0,first=true,alive=true,fails=0,timer=null;
+ const ws={readyState:1,poll:true,send(x){try{out.push(JSON.parse(x))}catch(e){}clearTimeout(timer);timer=setTimeout(tick,50)},close(){alive=false;clearTimeout(timer)}};VS.ws=ws;
+ const tick=async()=>{clearTimeout(timer);if(!alive||VS.ws!==ws)return;const msgs=out;out=[];let d;
+  try{const res=await fetch(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:VS.me,msgs,since})});d=await res.json()}catch(e){d={error:'network'}}
+  if(!alive||VS.ws!==ws)return;
+  if(d.error){out=msgs.concat(out);if(d.error==='room_full'){toast('ROOM IS FULL');vsLeave();return}if(d.error==='bad_ticket'||++fails>=10){toast('LOST THE 1V1 CONNECTION · '+String(d.error).toUpperCase());vsLeave();return}}
+  else{fails=0;if(!first)for(const e of d.events)vsEvent(e);first=false;since=d.seq;vsEvent(d.state)}
+  timer=setTimeout(tick,document.hidden?3000:900)};tick()}
 function vsLeave(){VS.want=false;VS.ticket=null;const w=VS.ws;VS.ws=null;VS.st=null;VS.opp={};try{w&&w.close()}catch(e){}history.replaceState(null,'',location.pathname);$('vsb').classList.add('hide');document.body.classList.remove('vs')}
 const vsLink=()=>location.origin+location.pathname+'#r='+VS.code;
 function vsLabel(){return(subj==='med'?'Code Blue':'Overbuilt')+' · '+(mode==='scen'?'Scenarios':mode==='disc'&&subj==='eng'?DISC[disc][0]:subj==='med'?'Mixed EMT':'Mixed engineering')}
