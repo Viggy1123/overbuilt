@@ -32,3 +32,10 @@ Abuse protection:
 - **Country allowlist** — `ALLOWED_COUNTRIES` in `wrangler.jsonc` (default `US`; empty = everyone).
 - Only questions that exist in `public/index.html` are accepted; the prompt is built server-side;
   answers are capped at 80 characters and Claude's reply at 60 tokens; repeat answers are cached.
+
+## 1v1, daily curve and top 5
+
+These run on two Durable Objects (`Board`, `Room`) declared in `wrangler.jsonc`; deploys create them automatically, no extra setup. They reuse the Turnstile session, so they only work when the Claude judge secrets above are set.
+
+- **1v1**: title screen → "1v1 a friend" → send the link. The host's selected subject/mode is what gets played. Rivals show on their own lift, and a ⚠ marks anyone who leaves the tab or app during a prompt.
+- **Daily curve + top 5**: daily scores are sent at the end of a run. Runs where the player left the app during a prompt count toward the curve but can't make the top 5. Max 5 daily submissions per IP per subject.
