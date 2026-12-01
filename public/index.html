@@ -1607,7 +1607,7 @@ async function vsConnect(code){VS.code=code;VS.want=true;history.replaceState(nu
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}vsEvent(m)};
  ws.onclose=async e=>{if(VS.ws!==ws)return;VS.ws=null;if(e.code===4001||e.code===1008){toast('ROOM IS FULL');vsLeave();return}
   if(!opened){console.warn('1v1 socket failed',e.code,e.reason);const why=await fetch(path).then(r=>r.json().then(j=>j.error||r.status)).catch(()=>'network');if(why==='bad_ticket')VS.ticket=null;if(why==='expected_websocket'&&VS.want){vsPoll(code);return}if(VS.tries>=2){toast('1V1 CONNECTION FAILED · '+(why==='expected_websocket'?'WEBSOCKETS BLOCKED (CODE '+e.code+')':String(why).toUpperCase()));vsLeave();return}}if(VS.want&&VS.tries++<6)setTimeout(()=>{if(VS.want&&!VS.ws)vsConnect(code)},1500*VS.tries);else if(VS.want){toast('LOST THE 1V1 CONNECTION');vsLeave()}}}
-function vsEvent(m){if(m.t==='state'){VS.st=m;vsUi()}else if(m.t==='go')vsGo(m.game);else if(m.t==='left'&&m.id!==VS.me){toast('⚠ '+String(m.name).toUpperCase()+' LEFT THE APP');SFX.bad()}}
+function vsEvent(m){if(m.t==='state'){const j=JSON.stringify(m);if(j===VS.lastSt)return;VS.lastSt=j;VS.st=m;vsUi()}else if(m.t==='go')vsGo(m.game);else if(m.t==='left'&&m.id!==VS.me){toast('⚠ '+String(m.name).toUpperCase()+' LEFT THE APP');SFX.bad()}}
 // Fallback when WebSockets are blocked (VPNs, some extensions/networks): poll the room over plain HTTPS.
 function vsPoll(code){console.warn('1v1: WebSockets blocked, using polling');const path='/api/room/'+code+'/poll?t='+encodeURIComponent(VS.ticket);let out=[{t:'hello',id:VS.me,name:NAME}],since=0,first=true,alive=true,fails=0,timer=null;
  const ws={readyState:1,poll:true,send(x){try{out.push(JSON.parse(x))}catch(e){}clearTimeout(timer);timer=setTimeout(tick,50)},close(){alive=false;clearTimeout(timer)}};VS.ws=ws;
@@ -1617,15 +1617,16 @@ function vsPoll(code){console.warn('1v1: WebSockets blocked, using polling');con
   if(d.error){out=msgs.concat(out);if(d.error==='room_full'){toast('ROOM IS FULL');vsLeave();return}if(d.error==='bad_ticket'||++fails>=10){toast('LOST THE 1V1 CONNECTION · '+String(d.error).toUpperCase());vsLeave();return}}
   else{fails=0;if(!first)for(const e of d.events)vsEvent(e);first=false;since=d.seq;vsEvent(d.state)}
   timer=setTimeout(tick,document.hidden?3000:900)};tick()}
-function vsLeave(){VS.want=false;VS.ticket=null;const w=VS.ws;VS.ws=null;VS.st=null;VS.opp={};try{w&&w.close()}catch(e){}history.replaceState(null,'',location.pathname);$('vsb').classList.add('hide');document.body.classList.remove('vs')}
+function vsLeave(){VS.want=false;VS.lastSt=null;VS.ticket=null;const w=VS.ws;VS.ws=null;VS.st=null;VS.opp={};try{w&&w.close()}catch(e){}history.replaceState(null,'',location.pathname);$('vsb').classList.add('hide');document.body.classList.remove('vs')}
 const vsLink=()=>location.origin+location.pathname+'#r='+VS.code;
 function vsLabel(){return(subj==='med'?'Code Blue':'Overbuilt')+' · '+(mode==='scen'?'Scenarios':mode==='disc'&&subj==='eng'?DISC[disc][0]:subj==='med'?'Mixed EMT':'Mixed engineering')}
 function lobby(){const st=VS.st,host=st&&st.host===VS.me,on=st?st.players.filter(p=>p.on):[];
- MOD.innerHTML=`<div class="mod" id="mbg"><div class="box lobby"><h2>1v1 <button class="x" id="mx" aria-label="Leave room">✕</button></h2>
+ const inner=`<h2>1v1 <button class="x" id="mx" aria-label="Leave room">✕</button></h2>
  <p>Send this link to your friend:</p><div class="lk"><input readonly id="lkIn" value="${esc(vsLink())}" aria-label="Invite link"><button id="lkCp">${navigator.share&&TOUCH?'Share':'Copy'}</button></div>
  <div class="pl">${st?on.map(p=>`<div><span>${esc(p.name)}${p.id===VS.me?' (you)':''}</span><small>${p.id===st.host?'HOST':''} <span class="on">●</span></small></div>`).join(''):'<p class="dim">Connecting…</p>'}${on.length<2?'<p class="dim">Waiting for your friend to open the link…</p>':''}</div>
  <p class="dim">${host?'You’ll play: '+esc(vsLabel())+' (change it on the title screen)':'The host picks the mode and starts the game.'}</p>
- ${host?`<button class="go2" id="vsGo" ${on.length<2?'disabled':''}>START GAME</button>`:'<button class="go2" disabled>WAITING FOR HOST…</button>'}</div></div>`;
+ ${host?`<button class="go2" id="vsGo" ${on.length<2?'disabled':''}>START GAME</button>`:'<button class="go2" disabled>WAITING FOR HOST…</button>'}`;
+ const box=MOD.querySelector('.lobby');if(box){const cp=$('lkCp')?.textContent;box.innerHTML=inner;if(cp&&$('lkCp'))$('lkCp').textContent=cp}else MOD.innerHTML=`<div class="mod" id="mbg"><div class="box lobby">${inner}</div></div>`;
  $('mx').onclick=()=>{SFX.click();vsLeave();MOD.innerHTML='';if(mode2==='title')title()};$('mbg').onclick=e=>{if(e.target.id==='mbg')MOD.innerHTML=''};
  $('lkCp').onclick=async()=>{SFX.click();if(navigator.share&&TOUCH){try{await navigator.share({title:'1v1 me on '+(subj==='med'?'Code Blue':'Overbuilt'),url:vsLink()})}catch(e){}return}try{await navigator.clipboard.writeText(vsLink());$('lkCp').textContent='Copied!'}catch(e){$('lkIn').select()}};
  if($('vsGo'))$('vsGo').onclick=()=>{SFX.click();vsStart()}}
