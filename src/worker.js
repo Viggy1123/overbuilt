@@ -267,8 +267,14 @@ async function ticketOk(env, code, t) {
 async function roomSocket(req, env, code, url) {
   if (!countryOk(req, env)) return json({ error: 'region' }, 403);
   if (!(await ticketOk(env, code, url.searchParams.get('t')))) return json({ error: 'bad_ticket' }, 401);
-  if ((req.headers.get('upgrade') || '').toLowerCase() !== 'websocket') return json({ error: 'expected_websocket' }, 426);
-  return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(req);
+  const up = (req.headers.get('upgrade') || '').toLowerCase();
+  console.log('room socket', code, 'upgrade=' + (up || 'none'), 'proto=' + (req.cf?.httpProtocol || '?'));
+  if (up !== 'websocket') return json({ error: 'expected_websocket' }, 426);
+  try {
+    const r = await env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(req);
+    if (r.status !== 101) console.error('room DO returned', r.status);
+    return r;
+  } catch (e) { console.error('room DO error', e && e.stack || e); return json({ error: 'room_error' }, 500); }
 }
 
 const MAX_PLAYERS = 4;

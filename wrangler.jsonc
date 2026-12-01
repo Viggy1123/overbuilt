@@ -28,6 +28,8 @@
     "ALLOWED_COUNTRIES": "US",
     "MODEL": "claude-haiku-5-5"
   },
+  // Keep Worker logs so 1v1/judge problems show up under Observability.
+  "observability": { "enabled": true },
   // Keep secrets/vars set in the dashboard across deploys.
   "keep_vars": true
 }
