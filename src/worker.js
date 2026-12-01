@@ -26,6 +26,8 @@ export default {
       if (url.pathname === '/api/join' && req.method === 'POST') return joinRoom(req, env);
       const rm = /^\/api\/room\/([A-Z2-9]{6})\/ws$/.exec(url.pathname);
       if (rm) return roomSocket(req, env, rm[1], url);
+      const rp = /^\/api\/room\/([A-Z2-9]{6})\/poll$/.exec(url.pathname);
+      if (rp && req.method === 'POST') return roomPoll(req, env, rp[1], url);
       return json({ error: 'not_found' }, 404);
     } catch (e) {
       console.error(e);
@@ -264,6 +266,11 @@ async function ticketOk(env, code, t) {
   if (!exp || !sig || Date.now() > Number(exp)) return false;
   return sig === (await hmac(env.SESSION_SECRET, 'room|' + code + '|' + exp)).slice(0, 24);
 }
+async function roomPoll(req, env, code, url) {
+  if (!countryOk(req, env)) return json({ error: 'region' }, 403);
+  if (!(await ticketOk(env, code, url.searchParams.get('t')))) return json({ error: 'bad_ticket' }, 401);
+  return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(req);
+}
 async function roomSocket(req, env, code, url) {
   if (!countryOk(req, env)) return json({ error: 'region' }, 403);
   if (!(await ticketOk(env, code, url.searchParams.get('t')))) return json({ error: 'bad_ticket' }, 401);
@@ -281,48 +288,77 @@ const MAX_PLAYERS = 4;
 export class Room extends DurableObject {
   async st() {
     if (!this.s) this.s = (await this.ctx.storage.get('s')) || { players: {}, host: null, phase: 'lobby', game: null, round: 0 };
+    this.s.ev = this.s.ev || []; this.s.seq = this.s.seq || 0;
+    this.seen = this.seen || {};
     return this.s;
   }
   async save() { await this.ctx.storage.put('s', this.s); }
   async fetch(req) {
-    await this.st();
+    const s = await this.st();
+    // HTTP polling fallback for browsers/networks that block WebSockets.
+    if (new URL(req.url).pathname.endsWith('/poll')) {
+      const b = await req.json().catch(() => null);
+      const id = String(b?.id || '').replace(/[^a-z0-9]/g, '').slice(0, 24);
+      if (!id) return json({ error: 'bad_request' }, 400);
+      const fresh = !this.online().has(id);
+      if (fresh && this.online().size >= MAX_PLAYERS) return json({ error: 'room_full' }, 403);
+      this.seen[id] = Date.now();
+      for (const m of (Array.isArray(b.msgs) ? b.msgs.slice(0, 20) : [])) await this.handle(id, m, null);
+      if (fresh) { this.fixHost(); this.bcast(this.state()); }
+      const since = parseInt(b.since) || 0;
+      return json({ seq: s.seq, events: s.ev.filter(e => e.n > since), state: this.state() });
+    }
     if (this.ctx.getWebSockets().length >= MAX_PLAYERS) return json({ error: 'room_full' }, 403);
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1]);
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
-  online() { return new Set(this.ctx.getWebSockets().map(w => (w.deserializeAttachment() || {}).id).filter(Boolean)); }
+  online() {
+    const on = new Set(this.ctx.getWebSockets().map(w => (w.deserializeAttachment() || {}).id).filter(Boolean));
+    const now = Date.now();
+    for (const [id, t] of Object.entries(this.seen || {})) if (now - t < 7000) on.add(id);
+    return on;
+  }
+  fixHost() { const on = this.online(); if (!this.s.host || !on.has(this.s.host)) this.s.host = [...on][0] || null; }
   state() {
     const on = this.online(), s = this.s;
     return { t: 'state', host: s.host, phase: s.phase, round: s.round, game: s.game, players: Object.entries(s.players).map(([id, p]) => ({ id, ...p, on: on.has(id) })) };
   }
-  bcast(o) { const m = JSON.stringify(o); for (const w of this.ctx.getWebSockets()) { try { w.send(m); } catch {} } }
+  // Push to sockets; one-off events (go/left) are also logged for polling clients.
+  bcast(o) {
+    if (o.t !== 'state') { this.s.ev.push({ ...o, n: ++this.s.seq }); this.s.ev = this.s.ev.slice(-30); }
+    const m = JSON.stringify(o); for (const w of this.ctx.getWebSockets()) { try { w.send(m); } catch {} }
+  }
   async webSocketMessage(ws, raw) {
-    const s = await this.st();
-    let m; try { m = JSON.parse(raw); } catch { return; }
+    await this.st();
     if (typeof raw !== 'string' || raw.length > 4000) return;
-    const me = (ws.deserializeAttachment() || {}).id;
+    let m; try { m = JSON.parse(raw); } catch { return; }
+    await this.handle((ws.deserializeAttachment() || {}).id, m, ws);
+  }
+  async handle(me, m, ws) {
+    const s = this.s;
+    if (!m || typeof m !== 'object') return;
     if (m.t === 'hello') {
-      const id = String(m.id || '').replace(/[^a-z0-9]/g, '').slice(0, 24);
+      const id = ws ? String(m.id || '').replace(/[^a-z0-9]/g, '').slice(0, 24) : me;
       if (!id) return;
       if (!s.players[id]) {
-        if (Object.keys(s.players).length >= 8) { ws.close(4001, 'full'); return; }
+        if (Object.keys(s.players).length >= 8) { if (ws) ws.close(4001, 'full'); return; }
         s.players[id] = { name: cleanName(m.name) || 'Player', score: 0, i: 0, leaves: 0, done: false, inRound: false };
       } else s.players[id].name = cleanName(m.name) || s.players[id].name;
-      ws.serializeAttachment({ id });
-      if (!s.host || !this.online().has(s.host)) s.host = id;
+      if (ws) ws.serializeAttachment({ id });
+      this.fixHost();
       await this.save(); this.bcast(this.state()); return;
     }
     if (!me || !s.players[me]) return;
     const p = s.players[me];
     if (m.t === 'start' && me === s.host) {
       const keys = Array.isArray(m.keys) ? m.keys.slice(0, 7).map(k => String(k).slice(0, 16)) : [];
-      if (keys.length !== 7 || this.online().size < 2) return;
+      if (keys.length !== 7 || this.online().size < 2 || s.phase === 'play') return;
       s.round++; s.phase = 'play';
       s.game = { keys, sub: m.sub === 'med' ? 'med' : 'eng', grp: String(m.grp || '').slice(0, 8), label: String(m.label || '').slice(0, 40), round: s.round };
       const on = this.online();
       for (const [id, q] of Object.entries(s.players)) Object.assign(q, { score: 0, i: 0, leaves: 0, done: false, inRound: on.has(id) });
-      await this.save(); this.bcast({ t: 'go', game: s.game }); this.bcast(this.state()); return;
+      this.bcast({ t: 'go', game: s.game }); await this.save(); this.bcast(this.state()); return;
     }
     if (m.t === 'prog' && s.phase === 'play' && p.inRound) {
       p.score = Math.max(0, Math.min(700, parseInt(m.score) || 0)); p.i = Math.max(0, Math.min(7, parseInt(m.i) || 0)); p.done = !!m.done;
@@ -331,7 +367,7 @@ export class Room extends DurableObject {
     }
     if (m.t === 'leave' && s.phase === 'play' && p.inRound) {
       p.leaves = Math.min(99, p.leaves + 1);
-      await this.save(); this.bcast({ t: 'left', id: me, name: p.name, n: p.leaves }); this.bcast(this.state()); return;
+      this.bcast({ t: 'left', id: me, name: p.name, n: p.leaves }); await this.save(); this.bcast(this.state()); return;
     }
   }
   async webSocketClose(ws) {
