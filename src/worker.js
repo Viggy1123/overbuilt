@@ -23,8 +23,9 @@ export default {
       if (url.pathname === '/api/score' && req.method === 'POST') return score(req, env);
       if (url.pathname === '/api/name' && req.method === 'POST') return setName(req, env);
       if (url.pathname === '/api/room' && req.method === 'POST') return newRoom(req, env);
+      if (url.pathname === '/api/join' && req.method === 'POST') return joinRoom(req, env);
       const rm = /^\/api\/room\/([A-Z2-9]{6})\/ws$/.exec(url.pathname);
-      if (rm) return roomSocket(req, env, rm[1]);
+      if (rm) return roomSocket(req, env, rm[1], url);
       return json({ error: 'not_found' }, 404);
     } catch (e) {
       console.error(e);
@@ -242,12 +243,31 @@ const CODE_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 async function newRoom(req, env) {
   const g = await gate(req, env); if (g) return g;
   const r = crypto.getRandomValues(new Uint8Array(6));
-  return json({ code: [...r].map(x => CODE_CH[x % CODE_CH.length]).join('') });
+  const code = [...r].map(x => CODE_CH[x % CODE_CH.length]).join('');
+  return json({ code, ticket: await roomTicket(env, code) });
 }
-async function roomSocket(req, env, code) {
-  if (req.headers.get('upgrade') !== 'websocket') return json({ error: 'expected_websocket' }, 426);
+async function joinRoom(req, env) {
+  const g = await gate(req, env); if (g) return g;
+  const { code } = await req.json().catch(() => ({}));
+  if (!/^[A-Z2-9]{6}$/.test(String(code))) return json({ error: 'bad_code' }, 400);
+  return json({ ticket: await roomTicket(env, code) });
+}
+// The socket carries a signed room ticket (got over a normal session-checked fetch),
+// so it doesn't depend on cookies or the IP staying identical across HTTP/3 vs WebSocket.
+const TICKET_HOURS = 6;
+async function roomTicket(env, code) {
+  const exp = String(Date.now() + TICKET_HOURS * 3600e3);
+  return exp + '.' + (await hmac(env.SESSION_SECRET, 'room|' + code + '|' + exp)).slice(0, 24);
+}
+async function ticketOk(env, code, t) {
+  const [exp, sig] = String(t || '').split('.');
+  if (!exp || !sig || Date.now() > Number(exp)) return false;
+  return sig === (await hmac(env.SESSION_SECRET, 'room|' + code + '|' + exp)).slice(0, 24);
+}
+async function roomSocket(req, env, code, url) {
   if (!countryOk(req, env)) return json({ error: 'region' }, 403);
-  if (!(await validSession(req, env))) return json({ error: 'no_session' }, 401);
+  if (!(await ticketOk(env, code, url.searchParams.get('t')))) return json({ error: 'bad_ticket' }, 401);
+  if ((req.headers.get('upgrade') || '').toLowerCase() !== 'websocket') return json({ error: 'expected_websocket' }, 426);
   return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(req);
 }
 

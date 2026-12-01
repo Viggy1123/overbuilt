@@ -1599,15 +1599,18 @@ async function showBoard(){const g=LS.get(DK(),null),sub=subj;modal(`<h2>${sub==
 const vsSend=o=>{try{if(VS.ws&&VS.ws.readyState===1)VS.ws.send(JSON.stringify(o))}catch(e){}};
 function askName(cb){if(NAME)return cb();modal(`<h2>Your name <button class="x" id="mx" aria-label="Close">✕</button></h2><div class="nm"><input id="nmIn" maxlength="16" placeholder="Name your friend will see" aria-label="Your name"><button id="nmGo">OK</button></div>`);
  const ok=()=>{const v=$('nmIn').value.trim();if(!v)return;NAME=v.slice(0,16);LS.set('name',NAME);MOD.innerHTML='';cb()};$('nmGo').onclick=ok;$('nmIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok()}};$('nmIn').focus()}
-function vsOpen(){if(VS.ws){lobby();return}askName(()=>whenReady(async()=>{const d=await api('/api/room',{});if(d.error){toast('COULDN’T MAKE A ROOM · '+d.error.toUpperCase());return}vsConnect(d.code);lobby()}))}
-function vsConnect(code){VS.code=code;VS.want=true;history.replaceState(null,'','#r='+code);const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/room/'+code+'/ws');VS.ws=ws;
- ws.onopen=()=>{VS.tries=0;vsSend({t:'hello',id:VS.me,name:NAME})};
+function vsOpen(){if(VS.ws){lobby();return}askName(()=>whenReady(async()=>{const d=await api('/api/room',{});if(d.error){toast('COULDN’T MAKE A ROOM · '+d.error.toUpperCase());return}VS.ticket=d.ticket;vsConnect(d.code);lobby()}))}
+async function vsConnect(code){VS.code=code;VS.want=true;history.replaceState(null,'','#r='+code);
+ if(!VS.ticket||VS.tcode!==code){const j=await api('/api/join',{code});if(j.error){toast('COULDN’T JOIN · '+String(j.error).toUpperCase());vsLeave();return}VS.ticket=j.ticket}VS.tcode=code;
+ const path='/api/room/'+code+'/ws?t='+encodeURIComponent(VS.ticket);let opened=false;const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+path);VS.ws=ws;
+ ws.onopen=()=>{opened=true;VS.tries=0;vsSend({t:'hello',id:VS.me,name:NAME})};
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
   if(m.t==='state'){VS.st=m;vsUi()}
   else if(m.t==='go')vsGo(m.game);
   else if(m.t==='left'&&m.id!==VS.me){toast('⚠ '+String(m.name).toUpperCase()+' LEFT THE APP');SFX.bad()}};
- ws.onclose=e=>{if(VS.ws!==ws)return;VS.ws=null;if(e.code===4001||e.code===1008){toast('ROOM IS FULL');vsLeave();return}if(VS.want&&VS.tries++<6)setTimeout(()=>{if(VS.want&&!VS.ws)vsConnect(code)},1500*VS.tries);else if(VS.want){toast('LOST THE 1V1 CONNECTION');vsLeave()}}}
-function vsLeave(){VS.want=false;const w=VS.ws;VS.ws=null;VS.st=null;VS.opp={};try{w&&w.close()}catch(e){}history.replaceState(null,'',location.pathname);$('vsb').classList.add('hide');document.body.classList.remove('vs')}
+ ws.onclose=async e=>{if(VS.ws!==ws)return;VS.ws=null;if(e.code===4001||e.code===1008){toast('ROOM IS FULL');vsLeave();return}
+  if(!opened){console.warn('1v1 socket failed',e.code,e.reason);const why=await fetch(path).then(r=>r.json().then(j=>j.error||r.status)).catch(()=>'network');if(why==='bad_ticket')VS.ticket=null;if(why!=='expected_websocket'&&VS.tries>=1){toast('1V1 CONNECTION FAILED · '+String(why).toUpperCase());vsLeave();return}}if(VS.want&&VS.tries++<6)setTimeout(()=>{if(VS.want&&!VS.ws)vsConnect(code)},1500*VS.tries);else if(VS.want){toast('LOST THE 1V1 CONNECTION');vsLeave()}}}
+function vsLeave(){VS.want=false;VS.ticket=null;const w=VS.ws;VS.ws=null;VS.st=null;VS.opp={};try{w&&w.close()}catch(e){}history.replaceState(null,'',location.pathname);$('vsb').classList.add('hide');document.body.classList.remove('vs')}
 const vsLink=()=>location.origin+location.pathname+'#r='+VS.code;
 function vsLabel(){return(subj==='med'?'Code Blue':'Overbuilt')+' · '+(mode==='scen'?'Scenarios':mode==='disc'&&subj==='eng'?DISC[disc][0]:subj==='med'?'Mixed EMT':'Mixed engineering')}
 function lobby(){const st=VS.st,host=st&&st.host===VS.me,on=st?st.players.filter(p=>p.on):[];
