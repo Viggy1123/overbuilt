@@ -116,11 +116,12 @@ async function judge(req, env, ctx) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: env.MODEL || 'claude-haiku-5-5', max_tokens: 60, messages: [{ role: 'user', content: prompt }] }),
+    // Thinking off + low effort: short JSON reply, no billed thinking tokens.
+    body: JSON.stringify({ model: env.MODEL || 'claude-haiku-5-5', max_tokens: 100, thinking: { type: 'disabled' }, output_config: { effort: 'low' }, messages: [{ role: 'user', content: prompt }] }),
   });
   if (!r.ok) { console.error('anthropic', r.status, await r.text()); return json({ error: 'upstream_' + r.status }, 502); }
   const d = await r.json();
-  const t = d.content?.[0]?.text || '';
+  const t = (d.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
   let out;
   try { out = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch { out = { valid: false }; }
   const res = { valid: !!out.valid, name: String(out.name || answer).slice(0, 60), tier: Math.min(5, Math.max(1, parseInt(out.tier) || 2)) };
