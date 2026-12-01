@@ -1566,7 +1566,7 @@ $('bMenu').onclick=()=>{SFX.click();$('menu').classList.toggle('hide')};
 $('menu').onclick=e=>{const a=e.target.dataset.a;if(!a)return;$('menu').classList.add('hide');MOD.innerHTML='';
  if(a==='board'){showBoard();return}if(a==='reset'){[SK(),DK()].forEach(k=>{try{localStorage.removeItem('ob_'+k)}catch(x){}});mode='daily';title()}
  else{mode=a==='unl'?'unl':'daily';if(a==='unl'&&G&&!LS.get('day_'+today(),null)){} title()}};
-addEventListener('keydown',e=>{if(e.key==='Enter'&&onEnter&&!MOD.innerHTML&&!['INPUT','BUTTON','SUMMARY'].includes(document.activeElement?.tagName)){e.preventDefault();onEnter()}if(e.key==='Escape')MOD.innerHTML=''});
+addEventListener('keydown',e=>{if(e.key==='Enter'&&onEnter&&!MOD.innerHTML&&!['INPUT','BUTTON','SUMMARY'].includes(document.activeElement?.tagName)){e.preventDefault();onEnter()}if(e.key==='Escape'){if(MOD.querySelector('.lobby')){vsLeave();MOD.innerHTML='';if(mode2==='title')title()}else MOD.innerHTML=''}});
 // ================= online: daily curve, top 5, 1v1 =================
 const ONLINE=!!REMOTE,rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>(b%36).toString(36)).join('');
 let NAME=LS.get('name',''),inQ=false,away=false;const VS={ws:null,code:null,st:null,me:LS.get('pid','')||rid(),opp:{},want:false,tries:0};LS.set('pid',VS.me);
@@ -1600,7 +1600,7 @@ const vsSend=o=>{try{if(VS.ws&&VS.ws.readyState===1)VS.ws.send(JSON.stringify(o)
 function askName(cb){if(NAME)return cb();modal(`<h2>Your name <button class="x" id="mx" aria-label="Close">✕</button></h2><div class="nm"><input id="nmIn" maxlength="16" placeholder="Name your friend will see" aria-label="Your name"><button id="nmGo">OK</button></div>`);
  const ok=()=>{const v=$('nmIn').value.trim();if(!v)return;NAME=v.slice(0,16);LS.set('name',NAME);MOD.innerHTML='';cb()};$('nmGo').onclick=ok;$('nmIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok()}};$('nmIn').focus()}
 function vsOpen(){if(VS.ws){lobby();return}askName(()=>whenReady(async()=>{const d=await api('/api/room',{});if(d.error){toast('COULDN’T MAKE A ROOM · '+d.error.toUpperCase());return}VS.ticket=d.ticket;vsConnect(d.code);lobby()}))}
-async function vsConnect(code){VS.code=code;VS.want=true;history.replaceState(null,'','#r='+code);
+async function vsConnect(code){VS.code=code;VS.want=true;
  if(!VS.ticket||VS.tcode!==code){const j=await api('/api/join',{code});if(j.error){toast('COULDN’T JOIN · '+String(j.error).toUpperCase());vsLeave();return}VS.ticket=j.ticket}VS.tcode=code;
  const path='/api/room/'+code+'/ws?t='+encodeURIComponent(VS.ticket);let opened=false;const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+path);VS.ws=ws;
  ws.onopen=()=>{opened=true;VS.tries=0;vsSend({t:'hello',id:VS.me,name:NAME})};
@@ -1627,7 +1627,7 @@ function lobby(){const st=VS.st,host=st&&st.host===VS.me,on=st?st.players.filter
  <p class="dim">${host?'You’ll play: '+esc(vsLabel())+' (change it on the title screen)':'The host picks the mode and starts the game.'}</p>
  ${host?`<button class="go2" id="vsGo" ${on.length<2?'disabled':''}>START GAME</button>`:'<button class="go2" disabled>WAITING FOR HOST…</button>'}`;
  const box=MOD.querySelector('.lobby');if(box){const cp=$('lkCp')?.textContent;box.innerHTML=inner;if(cp&&$('lkCp'))$('lkCp').textContent=cp}else MOD.innerHTML=`<div class="mod" id="mbg"><div class="box lobby">${inner}</div></div>`;
- $('mx').onclick=()=>{SFX.click();vsLeave();MOD.innerHTML='';if(mode2==='title')title()};$('mbg').onclick=e=>{if(e.target.id==='mbg')MOD.innerHTML=''};
+ const quit=()=>{SFX.click();vsLeave();MOD.innerHTML='';if(mode2==='title')title()};$('mx').onclick=quit;$('mbg').onclick=e=>{if(e.target.id==='mbg')quit()};
  $('lkCp').onclick=async()=>{SFX.click();if(navigator.share&&TOUCH){try{await navigator.share({title:'1v1 me on '+(subj==='med'?'Code Blue':'Overbuilt'),url:vsLink()})}catch(e){}return}try{await navigator.clipboard.writeText(vsLink());$('lkCp').textContent='Copied!'}catch(e){$('lkIn').select()}};
  if($('vsGo'))$('vsGo').onclick=()=>{SFX.click();vsStart()}}
 function vsStart(){const st=VS.st;if(!st||st.host!==VS.me){toast('ONLY THE HOST CAN START');return}if(st.phase==='play'){toast('WAIT FOR EVERYONE TO FINISH');return}if(st.players.filter(p=>p.on).length<2){toast('YOUR FRIEND ISN’T HERE');return}
@@ -1647,7 +1647,7 @@ function vsStand(){const st=VS.st,box=$('vsst');if(!box)return;if(!st){box.inner
  const ps=st.players.filter(p=>p.inRound).sort((a,b)=>b.score-a.score),all=ps.every(p=>p.done||!p.on),top=ps[0],tie=ps.length>1&&ps[1].score===top.score;
  box.innerHTML=`<div class="lbh">${all?(tie?'IT’S A TIE':esc(top.name).toUpperCase()+' WINS'):'STILL CLIMBING…'}</div><div class="lb">${ps.map((p,i)=>`<div class="${p.id===VS.me?'me':''}"><b>${i+1}</b><span>${esc(p.name)}${p.leaves?` <span class="warn">⚠ LEFT ${p.leaves}×</span>`:''}${p.on?'':' <span class="dim">offline</span>'}</span><em>${p.done?(p.score*10).toLocaleString()+' m':'Q'+Math.min(7,p.i+1)+'/7 · '+(p.score*10).toLocaleString()+' m'}</em></div>`).join('')}</div>`;
  const a=$('again');if(a){const host=st.host===VS.me;a.disabled=!host||st.phase==='play';a.textContent=host?(st.phase==='play'?'Waiting for everyone…':'Rematch'):'Host starts rematch'}}
-if(ONLINE){const m=/^#r=([A-Z2-9]{6})$/.exec(location.hash);if(m)askName(()=>whenReady(()=>{vsConnect(m[1]);lobby()}))}
+if(ONLINE){const m=/^#r=([A-Z2-9]{6})$/.exec(location.hash);if(m){history.replaceState(null,'',location.pathname);askName(()=>whenReady(()=>{vsConnect(m[1]);lobby()}))}}
 
 title();
 function remoteSession(){if(!window.turnstile||tsWidget===null)return;try{turnstile.reset(tsWidget)}catch(e){}}
