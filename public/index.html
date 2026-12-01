@@ -191,7 +191,7 @@ body.med #shade{background:linear-gradient(rgba(2,8,6,.2),rgba(2,8,6,.6) 34%,rgb
 .nm{display:flex;gap:8px;margin-top:10px}.nm input{min-height:42px;font-size:16px}.nm button{background:#0d1626;border:2px solid var(--gold2);padding:0 14px;font:700 12px "Silkscreen"}
 .warn{color:#ff8f8f!important;font:700 12px "Silkscreen";letter-spacing:.06em}
 .lk{display:flex;gap:8px}.lk input{min-height:44px;font-size:14px}.lk button,.lobby .go2,.vsch .go2{background:#0d1626;border:2px solid var(--gold2);padding:0 14px;font:700 12px "Silkscreen";min-height:44px}
-.lobby .go2,.vsch .go2{width:100%;margin-top:16px;font:400 14px "Press Start 2P";min-height:54px}.code{font:400 18px "Press Start 2P";color:var(--gold);letter-spacing:.1em}body.med .code{font:400 30px "VT323",monospace}.lobby .go2:disabled{opacity:.45;cursor:default}
+.vscat{margin:8px 0 4px;max-width:none}.vscat button{font-size:11px}body.med .vscat button{font-size:18px}.lobby .go2,.vsch .go2{width:100%;margin-top:16px;font:400 14px "Press Start 2P";min-height:54px}.code{font:400 18px "Press Start 2P";color:var(--gold);letter-spacing:.1em}body.med .code{font:400 30px "VT323",monospace}.lobby .go2:disabled{opacity:.45;cursor:default}
 .pl{display:grid;gap:6px;margin:14px 0}.pl div{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;background:rgba(255,255,255,.05);font-weight:600}.pl small{font:700 11px "Silkscreen";color:var(--dim)}.pl .on{color:#9fd38a}
 .dim{color:var(--dim)!important;font-size:14px}
 @media(pointer:coarse){html{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}.ib{top:max(14px,env(safe-area-inset-top))}#menu{top:calc(max(14px,env(safe-area-inset-top)) + 50px)}.asc{bottom:max(22px,calc(env(safe-area-inset-bottom) + 10px))}}
@@ -1750,22 +1750,26 @@ function vsPoll(code){console.warn('1v1: WebSockets blocked, using polling');con
   if(d.error){out=msgs.concat(out);if(d.error==='room_full'){toast('ROOM IS FULL');vsLeave();return}if(d.error==='bad_ticket'||++fails>=10){toast('LOST THE 1V1 CONNECTION · '+String(d.error).toUpperCase());vsLeave();return}}
   else{fails=0;if(!first)for(const e of d.events)vsEvent(e);first=false;since=d.seq;vsEvent(d.state)}
   timer=setTimeout(tick,document.hidden?3000:900)};tick()}
-function vsLeave(){VS.want=false;VS.lastSt=null;VS.ticket=null;const w=VS.ws;VS.ws=null;VS.st=null;VS.opp={};try{w&&w.close()}catch(e){}history.replaceState(null,'',location.pathname);$('vsb').classList.add('hide');document.body.classList.remove('vs')}
+function vsLeave(){VS.want=false;VS.cat=null;VS.lastSt=null;VS.ticket=null;const w=VS.ws;VS.ws=null;VS.st=null;VS.opp={};try{w&&w.close()}catch(e){}history.replaceState(null,'',location.pathname);$('vsb').classList.add('hide');document.body.classList.remove('vs')}
 const vsLink=()=>location.origin+location.pathname+'#r='+VS.code;
-function vsLabel(){return(subj==='med'?'Code Blue':'Overbuilt')+' · '+(mode==='scen'?'Scenarios':mode==='disc'&&subj==='eng'?DISC[disc][0]:subj==='med'?'Mixed EMT':'Mixed engineering')}
+// 1v1 category: host picks in the lobby. k = 'mix' | a DISC key | 'emt' | 'scen'
+const VSCAT=()=>[['mix','Mixed engineering'],...Object.entries(DISC).map(([k,v])=>[k,v[0]]),['emt','Code Blue · EMT'],['scen','Code Blue · Scenarios']];
+function vsCat(){if(!VS.cat)VS.cat=subj==='med'?(mode==='scen'?'scen':'emt'):(mode==='disc'?disc:'mix');return VS.cat}
+function vsLabel(){const c=vsCat();return c==='emt'?'Code Blue · Mixed EMT':c==='scen'?'Code Blue · Scenarios':'Overbuilt · '+(c==='mix'?'Mixed engineering':DISC[c][0])}
 function lobby(){const st=VS.st,host=st&&st.host===VS.me,on=st?st.players.filter(p=>p.on):[];
  const inner=`<h2>1v1 <button class="x" id="mx" aria-label="Leave room">✕</button></h2>
  <p>Send this link, or have your friend tap 1v1 → Join and enter <span class="code">${esc(VS.code||'')}</span></p><div class="lk"><input readonly id="lkIn" value="${esc(vsLink())}" aria-label="Invite link"><button id="lkCp">${navigator.share&&TOUCH?'Share':'Copy'}</button></div>
  <div class="pl">${st?on.map(p=>`<div><span>${esc(p.name)}${p.id===VS.me?' (you)':''}</span><small>${p.id===st.host?'HOST':''} <span class="on">●</span></small></div>`).join(''):'<p class="dim">Connecting…</p>'}${on.length<2?'<p class="dim">Waiting for your friend to open the link…</p>':''}</div>
- <p class="dim">${host?'You’ll play: '+esc(vsLabel())+' (change it on the title screen)':'The host picks the mode and starts the game.'}</p>
+ ${host?`<div class="lbh">PICK A CATEGORY</div><div class="modes discs vscat">${VSCAT().map(([k,n])=>`<button data-c="${k}" aria-pressed="${vsCat()===k}">${esc(n)}</button>`).join('')}</div>`:`<p class="dim">${st&&st.pick?'You’ll play: <b>'+esc(st.pick)+'</b>':'The host picks the category and starts the game.'}</p>`}
  ${host?`<button class="go2" id="vsGo" ${on.length<2?'disabled':''}>START GAME</button>`:'<button class="go2" disabled>WAITING FOR HOST…</button>'}`;
  const box=MOD.querySelector('.lobby');if(box){const cp=$('lkCp')?.textContent;box.innerHTML=inner;if(cp&&$('lkCp'))$('lkCp').textContent=cp}else MOD.innerHTML=`<div class="mod" id="mbg"><div class="box lobby">${inner}</div></div>`;
  const quit=()=>{SFX.click();vsLeave();MOD.innerHTML='';if(mode2==='title')title()};$('mx').onclick=quit;$('mbg').onclick=e=>{if(e.target.id==='mbg')quit()};
  $('lkCp').onclick=async()=>{SFX.click();if(navigator.share&&TOUCH){try{await navigator.share({title:'1v1 me on '+(subj==='med'?'Code Blue':'Overbuilt'),url:vsLink()})}catch(e){}return}try{await navigator.clipboard.writeText(vsLink());$('lkCp').textContent='Copied!'}catch(e){$('lkIn').select()}};
+ MOD.querySelectorAll('.vscat button').forEach(b=>b.onclick=()=>{SFX.click();VS.cat=b.dataset.c;vsSend({t:'pick',label:vsLabel()});lobby()});if(host&&st&&st.pick!==vsLabel())vsSend({t:'pick',label:vsLabel()});
  if($('vsGo'))$('vsGo').onclick=()=>{SFX.click();vsStart()}}
 function vsStart(){const st=VS.st;if(!st||st.host!==VS.me){toast('ONLY THE HOST CAN START');return}if(st.phase==='play'){toast('WAIT FOR EVERYONE TO FINISH');return}if(st.players.filter(p=>p.on).length<2){toast('YOUR FRIEND ISN’T HERE');return}
- const grp=mode==='scen'?'scen':subj,pool=mode==='scen'?P.filter(p=>p.sub==='scen'):mode==='disc'&&subj==='eng'?discPool(disc):P.filter(p=>p.sub===subj);
- const ps=pick(rng(Date.now()^hash(VS.code)),grp,pool,mode==='scen'?[[1,1],[2,2],[3,4]]:null,true);vsSend({t:'start',keys:ps.map(qk),sub:subj,grp,label:vsLabel()})}
+ const c=vsCat(),sub=c==='emt'||c==='scen'?'med':'eng',grp=c==='scen'?'scen':sub,pool=c==='scen'?P.filter(p=>p.sub==='scen'):c==='emt'?P.filter(p=>p.sub==='med'):c==='mix'?P.filter(p=>p.sub==='eng'):discPool(c);
+ const ps=pick(rng(Date.now()^hash(VS.code)),grp,pool,c==='scen'?[[1,1],[2,2],[3,4]]:null,true);vsSend({t:'start',keys:ps.map(qk),sub,grp,label:vsLabel()})}
 let KMAP=null;
 function vsGo(g){KMAP=KMAP||new Map(P.map(p=>[qk(p),p.id]));const ids=g.keys.map(k=>KMAP.get(k));if(ids.some(x=>x==null)){toast('YOUR GAME IS OUT OF DATE · REFRESH THE PAGE');return}
  MOD.innerHTML='';clearInterval(timerId);inQ=false;subj=g.sub;if(MED!==(subj==='med')){MED=subj==='med';ALT[6][1]=MED?878:930;document.body.classList.toggle('med',MED);build()}
