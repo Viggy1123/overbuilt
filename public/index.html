@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Overbuilt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: arcade daily puzzle, dusk-city pixel art.
+   IDEA: a vertical pixel city — you start in the deep vaults and climb a tower toward the clouds.
+   PICTURE: full-screen canvas world (vaults, subway, pipes, street, skyline, bridge, crane, clouds, stars).
+   COLOUR and TYPE: dusk blue, sodium gold, navy panels; Press Start 2P + Silkscreen + system sans.
+   LAYOUT: HUD on top, prompt centred over the underground, altitude gauge on the right. */
+:root{color-scheme:dark;--gold:#ffd27a;--gold2:#e8b64c;--ink:#f4f7fb;--dim:#9fb6d2;--panel:#0d1626;--line:#33475f;--cyan:#8fe3ff;--red:#ff6161}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0b1220;color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden}
+#world{position:fixed;inset:0;width:100vw;height:100vh;image-rendering:pixelated;image-rendering:crisp-edges}
+#shade{position:fixed;inset:0;pointer-events:none;background:linear-gradient(transparent 0 30%,rgba(9,15,28,.55) 46%,rgba(9,15,28,.7));opacity:0;transition:opacity .6s}
+body.play #shade{opacity:1}
+#ui{position:fixed;inset:0;overflow:auto}
+.px{font-family:"Press Start 2P",monospace}
+.sk{font-family:"Silkscreen",monospace;letter-spacing:.08em}
+button{font:inherit;color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.ib{position:fixed;top:14px;width:44px;height:44px;background:var(--panel);border:2px solid #24344a;display:grid;place-items:center;z-index:5;padding:0}
+.ib svg{width:22px;height:22px;image-rendering:pixelated}
+#bMenu{left:14px;border-color:var(--gold2)}#bSnd{left:64px}
+#menu{position:fixed;top:64px;left:14px;z-index:6;background:var(--panel);border:2px solid var(--line);display:grid;min-width:210px}
+#menu button{background:none;border:0;border-bottom:1px solid #1d2b3e;text-align:left;padding:12px 16px;font:700 13px "Silkscreen"}
+#menu button:hover{background:#16243a}
+.hide{display:none!important}
+/* title */
+.title{min-height:100%;display:grid;grid-template-rows:auto 1fr auto;text-align:center}
+.ttop{padding-top:clamp(70px,9vh,110px);display:grid;justify-items:center;gap:18px;animation:drop .8s cubic-bezier(.2,1.4,.4,1) both}
+.badge{background:#0d1626e6;border:2px solid #2a3b52;padding:8px 14px;font-size:11px;color:var(--gold)}
+.badge::before{content:"";display:inline-block;width:6px;height:6px;background:var(--gold);margin-right:10px;vertical-align:1px}
+h1{margin:0;font:400 clamp(30px,7.4vw,92px)/1 "Press Start 2P";color:var(--gold);text-shadow:0 4px 0 #b9782b,0 8px 0 #6a3f17,0 12px 18px rgba(0,0,0,.5);letter-spacing:.02em}
+.sub{font:400 clamp(12px,1.8vw,22px) "Press Start 2P";color:var(--gold);text-shadow:0 3px 0 #6a3f17;display:flex;align-items:center;gap:16px}
+.sub::before,.sub::after{content:"";width:34px;height:3px;background:var(--gold)}
+.tag{font-size:18px;text-shadow:0 2px 0 #000,0 0 12px #000}
+.tmid{align-self:end;display:grid;justify-items:center;gap:14px;padding:0 16px 26px}
+.modes{display:flex;background:#0d1626e6;border:2px solid #2a3b52;padding:4px;gap:4px}
+.modes button{background:none;border:2px solid transparent;padding:8px 16px;font:700 13px "Silkscreen";display:flex;gap:8px;align-items:center}
+.subj button{padding:6px 14px;font-size:12px}
+.discs{flex-wrap:wrap;justify-content:center;max-width:min(640px,92vw)}.discs button{padding:6px 12px;font-size:12px}
+.modes button[aria-pressed=true]{background:#2a2414;border-color:var(--gold2);color:var(--gold)}
+.big{background:#0d1626;border:3px solid var(--gold2);box-shadow:0 0 0 3px #0d1626,0 0 24px rgba(255,210,122,.25);min-width:min(340px,86vw);min-height:60px;font:400 16px "Press Start 2P";display:flex;align-items:center;justify-content:center;gap:16px;animation:glow 2.2s ease-in-out infinite}
+.big:hover{background:#15233a}
+.big .tri{width:0;height:0;border-left:12px solid var(--gold);border-top:8px solid transparent;border-bottom:8px solid transparent}
+@keyframes glow{50%{box-shadow:0 0 0 3px #0d1626,0 0 40px rgba(255,210,122,.5)}}
+.note{background:#0d1626cc;padding:4px 10px;font:12px "Silkscreen";display:flex;gap:8px;align-items:center}
+.stats{background:#0c1424;border-top:2px solid #1d2b3e;display:flex;justify-content:center;flex-wrap:wrap}
+.stat{display:flex;gap:14px;align-items:center;padding:16px clamp(16px,4vw,60px);text-align:left}
+.stat+.stat{border-left:2px solid #1d2b3e}
+.stat svg{width:28px;height:28px;image-rendering:pixelated}
+.stat small{display:block;font:700 11px "Silkscreen";color:var(--dim);letter-spacing:.12em}
+.stat b{font:400 15px "Press Start 2P"}
+/* game */
+.hud{position:fixed;top:12px;left:120px;right:70px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;pointer-events:none;text-shadow:0 2px 0 #000}
+.hud small{display:block;font:700 13px "Silkscreen";letter-spacing:.1em}
+.hud b{font:400 clamp(13px,1.6vw,18px) "Press Start 2P";color:var(--gold)}
+.pips{display:flex;justify-content:center;gap:3px;margin:4px 0}
+.pips i{width:8px;height:6px;background:#3b4d66}.pips i.on{background:var(--gold)}
+.hud .pr{font:400 10px "Press Start 2P";color:var(--ink)}
+.gauge{position:fixed;right:10px;top:42%;height:150px;width:56px;font:9px "Press Start 2P";color:#c8d6e8;pointer-events:none}
+.gauge div{position:absolute;right:0;transform:translateY(-50%);display:flex;align-items:center;gap:4px;text-shadow:0 1px 0 #000}
+.gauge div::after{content:"";width:6px;height:1px;background:#c8d6e8}
+.gauge .mk{right:52px;width:0;height:0;border-left:7px solid var(--gold);border-top:5px solid transparent;border-bottom:5px solid transparent;transition:top .8s}
+.gauge .mk::after{display:none}
+.stage{position:absolute;left:0;right:0;top:34vh;display:grid;justify-items:center;gap:14px;padding:0 20px 40px;text-align:center}
+.tmr{display:grid;justify-items:center;gap:6px}
+.tmr b{font:400 16px "Press Start 2P";color:var(--gold);text-shadow:0 2px 0 #000}
+.bar{width:min(260px,60vw);height:5px;background:#33445a}
+.bar span{display:block;height:100%;background:var(--gold);transition:width .25s linear}
+.low b{color:var(--red);animation:shk .3s infinite}.low .bar span{background:var(--red)}
+@keyframes shk{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+.cat{font:700 13px "Silkscreen";letter-spacing:.2em;text-shadow:0 2px 0 #000}
+.scn p{margin:0}.vit{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.vit span{font:700 12px "Segoe UI",system-ui,sans-serif;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);padding:3px 8px;white-space:nowrap}
+.scn{margin:0;max-width:760px;font:500 clamp(16px,1.6vw,20px)/1.45 "Segoe UI",system-ui,sans-serif;background:rgba(10,6,12,.72);border-left:4px solid var(--gold2);padding:12px 16px;text-align:left;text-shadow:none;animation:rise .4s ease-out both}
+.qs{font-size:clamp(22px,2.6vw,32px)}
+.q{margin:0;font:700 clamp(26px,3.6vw,44px)/1.15 "Segoe UI",system-ui,sans-serif;max-width:900px;text-wrap:balance;text-shadow:0 3px 0 #000,0 0 20px rgba(0,0,0,.6);animation:rise .45s ease-out both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.frm{display:flex;gap:10px;width:min(520px,100%)}
+input{flex:1;background:#0d1626;color:var(--ink);border:2px solid #4b5f7a;font:17px "Segoe UI",system-ui,sans-serif;padding:0 14px;min-height:50px;box-shadow:0 0 0 0 var(--cyan);transition:box-shadow .2s,border-color .2s}
+input:focus{outline:0;border-color:var(--cyan);box-shadow:0 0 0 2px #0d1626,0 0 0 4px rgba(143,227,255,.6)}
+.sb{background:#0d1626;border:2px solid var(--gold2);font:700 15px "Silkscreen";padding:0 20px;min-height:50px}
+.sb:hover{background:#1a283f}
+.lnk{background:none;border:0;color:var(--ink);text-decoration:underline;font:12px "Silkscreen";padding:8px;text-shadow:0 1px 0 #000}
+.chk{font:12px "Silkscreen";color:var(--cyan);animation:bl 1s infinite}@keyframes bl{50%{opacity:.35}}
+.flag{width:34px;height:34px;image-rendering:pixelated;animation:wave .6s steps(2) infinite}
+@keyframes wave{50%{transform:skewY(-6deg)}}
+.tier{font:400 clamp(26px,4.4vw,48px) "Press Start 2P";color:var(--gold);text-shadow:0 4px 0 #8a5520,0 8px 14px #000;animation:pop .5s cubic-bezier(.2,1.6,.4,1) both}
+.tier.bad{color:var(--red);text-shadow:0 4px 0 #6d1f1f,0 8px 14px #000}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+.ans{font-weight:700;font-size:20px;text-shadow:0 2px 0 #000}
+.ans span{font-weight:400;font-size:14px;color:var(--dim)}
+.pts{font:400 16px "Press Start 2P";color:var(--gold);text-shadow:0 2px 0 #000;animation:rise .4s .25s both}
+.top{font:700 11px "Silkscreen";letter-spacing:.1em;text-shadow:0 1px 0 #000}.top em{font-style:normal;color:var(--gold);margin-left:8px}
+.ai{font:11px "Silkscreen";color:var(--cyan)}
+.asc{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0d1626;border:3px solid var(--gold2);box-shadow:0 0 0 3px #0d1626,0 0 0 5px var(--cyan);min-width:min(380px,86vw);min-height:58px;font:400 15px "Press Start 2P";animation:glow 2s infinite}
+.asc:hover{background:#15233a}
+/* modals */
+.mod{position:fixed;inset:0;background:rgba(5,9,18,.72);backdrop-filter:blur(3px);display:grid;place-items:center;z-index:10;padding:16px;animation:fade .25s both}
+@keyframes fade{from{opacity:0}}
+.box{background:#111c30;border:2px solid #3b4e6b;width:min(560px,100%);max-height:88vh;overflow:auto;padding:28px 32px;animation:rise .3s both}
+.box h2{margin:0;font:700 30px "Segoe UI",system-ui,sans-serif;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.x{background:#1a2740;border:2px solid #4b5f7a;width:38px;height:38px;font:700 18px monospace;flex:none}
+.box p{color:#d7e1ee}
+.tl{display:grid;gap:8px;margin-top:6px}
+.tl div{font-size:14px;color:#d7e1ee}.tl b{font:700 11px "Silkscreen";display:inline-block;min-width:104px;letter-spacing:.06em}
+.tl mark{background:var(--gold);color:#111;padding:0 4px}
+.rep{width:min(720px,100%)}
+.rep .eb{font:700 11px "Press Start 2P";color:var(--gold);font-size:10px;letter-spacing:.1em}
+.rep h3{margin:10px 0 14px;font:400 clamp(18px,3vw,26px) "Press Start 2P";color:var(--gold);text-shadow:0 3px 0 #6a3f17}
+.rep .m{font:400 clamp(26px,5vw,38px) "Press Start 2P";color:var(--gold)}
+.rep .m span{font-size:.6em}
+details{border-top:1px solid #2a3b52;border-bottom:1px solid #2a3b52;margin:18px 0;padding:12px 0}
+summary{cursor:pointer}
+.rr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:10px 0;border-bottom:1px solid #1e2c42;font-size:14px}
+.rr:last-child{border:0}.rr b{font:400 11px "Press Start 2P";color:var(--gold);white-space:nowrap}
+.rr span{grid-column:1/-1;font-weight:600}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button{background:#111c30;border:1px solid #4b5f7a;min-height:44px;padding:0 18px;font:700 13px "Silkscreen"}
+.btns button.pri{border:2px solid var(--gold2)}
+.btns button:hover{background:#1a283f}
+body.med{--gold:#ff8f8f;--gold2:#e04a4a;--cyan:#ffb3b3;background:#1a0710}
+body.med h1{text-shadow:0 4px 0 #9b2030,0 8px 0 #4d0b16,0 12px 18px rgba(0,0,0,.5)}
+body.med .sub{text-shadow:0 3px 0 #4d0b16}body.med .sub::before,body.med .sub::after,body.med .badge::before{background:var(--gold)}
+body.med .tier{text-shadow:0 4px 0 #7d1a26,0 8px 14px #000}body.med .badge,body.med .modes,body.med .note,body.med .ib,body.med .big,body.med .asc,body.med .sb,body.med input{background:#1f0b12}
+body.med .stats{background:#170810;border-color:#3a1520}body.med .box{background:#24101a;border-color:#6b2a38}
+body.med .big,body.med .asc{box-shadow:0 0 0 3px #1f0b12,0 0 24px rgba(255,120,120,.3)}body.med .asc{box-shadow:0 0 0 3px #1f0b12,0 0 0 5px #ff8f8f}
+body.med #shade{background:linear-gradient(transparent 0 30%,rgba(28,6,12,.55) 46%,rgba(28,6,12,.72))}
+@media(max-width:640px){.hud{left:10px;right:10px;top:66px}.gauge{display:none}.stage{top:30vh}.stat+.stat{border-left:0}.stat{padding:10px 14px}.frm{flex-wrap:wrap}.sb{flex:1}}
+.lvlup{position:fixed;left:50%;top:22vh;transform:translateX(-50%);z-index:9;font:400 clamp(18px,3.4vw,34px) "Press Start 2P";color:var(--gold);text-shadow:0 4px 0 #000,0 0 24px rgba(0,0,0,.6);pointer-events:none;animation:lvl 2.2s ease-out both;white-space:nowrap}
+.lvlup::before{content:"NOW ENTERING";display:block;font-size:.4em;text-align:center;margin-bottom:10px;color:#fff;letter-spacing:.2em}
+@keyframes lvl{0%{opacity:0;transform:translate(-50%,20px) scale(.6)}15%{opacity:1;transform:translate(-50%,0) scale(1.08)}25%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-20px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="world"></canvas>
+<div id="shade"></div>
+<div id="ui"></div>
+<button class="ib" id="bMenu" aria-label="Menu"><svg viewBox="0 0 8 8"><path fill="#ffd27a" d="M1 1h6v1H1zM1 3.5h6v1H1zM1 6h6v1H1z"/></svg></button>
+<button class="ib" id="bSnd" aria-label="Sound"><svg viewBox="0 0 8 8" id="sndIco"></svg></button>
+<div id="menu" class="hide"><button data-a="title">Title screen</button><button data-a="daily">Daily challenge</button><button data-a="unl">Unlimited run</button><button data-a="reset">Reset stats</button></div>
+<div id="modal"></div>
+<script>
+{
+// ================= PROMPTS =================
+const TN_E=['','Foundation','Steel frame','Curtain wall','Penthouse','Spire'],TN_M=['','Basic','Advanced','Paramedic','Critical care','Flight medic'];
+const TN_S=['','Weak','Partial','Good','Great','Best call'];
+const TIERS=[null,10,25,50,75,100].map((p,i)=>p&&{p,get n(){return(MED?(G&&G.mode==='scen'?TN_S:TN_M):TN_E)[i]}});
+const BANK=[
+['Mechanical design','Name a way a bolted joint can fail or lose its clamp load.','vibration loosening|loosening|self loosening|backing out~1;fatigue|bolt fatigue~1;thread stripping|stripped threads|stripping~1;shear failure|shear~2;over torquing|overtightening|bolt yield|yielding~2;corrosion~2;preload loss|loss of preload|relaxation~2;tensile overload|overload~2;cross threading~3;galling|thread galling~3;joint separation|gapping~3;joint slip|slip~3;bending~3;embedment|embedment relaxation~4;hydrogen embrittlement~4;fretting~4;creep~4;prying|prying action~4;stress corrosion cracking|scc~4;gasket creep|gasket relaxation~4;thermal cycling|thermal expansion mismatch~4;hole elongation|bearing failure~4;galvanic corrosion~4;head to shank fatigue|head fillet fatigue~5;thread root fatigue~5'],
+['Quality','Name a non-destructive testing (NDT) method.','ultrasonic|ultrasound|ut~1;x ray|radiography|rt~1;dye penetrant|liquid penetrant|penetrant|dye pen|dye~1;visual inspection|visual|vt~1;magnetic particle|mpi|mt~2;eddy current|ect~2;ct scan|computed tomography~3;thermography|infrared thermography~3;acoustic emission~3;phased array|paut~3;leak test|helium leak|bubble test|pressure test~3;borescope|endoscope~3;time of flight diffraction|tofd~4;digital radiography~4;magnetic flux leakage|mfl~4;tap test|coin tap~4;portable hardness~4;modal testing|vibration analysis~4;ground penetrating radar|gpr~4;shearography~5;guided wave~5;laser ultrasonics~5;neutron radiography~5;acfm|alternating current field measurement~5;holographic interferometry~5'],
+['Materials','Name a mechanism by which metal parts fail or degrade over time.','fatigue~1;corrosion|rust~1;wear~1;creep~2;brittle fracture~2;ductile overload|overload|ductile fracture~2;buckling~2;abrasion~2;stress corrosion cracking|scc~3;hydrogen embrittlement~3;galvanic corrosion~3;pitting|pitting corrosion~3;fretting|fretting corrosion~3;cavitation|cavitation erosion~3;erosion~3;thermal fatigue~3;galling~3;oxidation|scaling~3;thermal shock~3;crevice corrosion~4;intergranular corrosion~4;spalling~4;corrosion fatigue~4;adhesive wear~4;liquid metal embrittlement~5;dezincification|dealloying|selective leaching~5;temper embrittlement~5;sigma phase embrittlement|sigma phase~5;microbiologically influenced corrosion|mic~5;radiation embrittlement~5'],
+['Fluids','Name a dimensionless number used in fluid mechanics or heat transfer.','reynolds|reynold~1;mach~1;nusselt~2;prandtl~2;froude~2;weber~3;grashof~3;rayleigh~3;biot~3;strouhal~3;euler~3;peclet~3;fourier~3;drag coefficient|lift coefficient~3;schmidt~4;sherwood~4;stanton~4;knudsen~4;lewis~4;richardson~4;capillary~4;rossby~4;stokes~4;damkohler~5;ohnesorge~5;womersley~5;dean~5;bond|eotvos~5;galileo~5;archimedes~5;eckert~5;brinkman~5;taylor~5;ekman~5;jakob~5;graetz~5;cavitation number|thoma~5'],
+['Materials','Name a way to increase the fatigue life of a metal part.','shot peening|peening~1;polishing|better surface finish|surface finish~1;larger fillet radius|fillet|bigger radius~1;reduce stress concentration~2;lower stress|reduce load|lower mean stress~2;stronger material|higher strength material~2;thicker section|more material~2;rolled threads|thread rolling|cold rolled threads~3;nitriding~3;carburizing|case hardening~3;induction hardening~3;stress relieving|stress relief~3;higher bolt preload|preload~3;corrosion protection|protective coating~3;compressive residual stress~3;deburring|remove burrs~3;damping|reduce vibration~3;laser peening~4;cold expansion|cold working holes~4;hot isostatic pressing|hip~4;burnishing|roller burnishing~4;weld toe grinding~4;move welds|avoid welds~4;autofrettage~5;remove decarburization~5;tig dressing~5;hammer peening|needle peening|hfmi~5'],
+['Vehicle dynamics','Name a setting you would tune on a race car\'s suspension setup.','camber~1;toe~1;ride height~1;spring rate|springs~1;rebound damping|rebound~2;compression damping|bump damping|compression~2;caster~2;anti roll bar|sway bar|arb~2;tire pressure~2;corner weights|cross weight~3;roll center height|roll center~3;ackermann~3;rake~3;spring preload|preload~3;wing angle|aero balance~3;anti dive~4;anti squat~4;bump steer~4;droop|droop limiter~4;bump stops|packers~4;low speed damping~4;high speed damping~4;roll stiffness distribution|mechanical balance~4;motion ratio|installation ratio~4;wheelbase~4;track width~4;steering ratio~4;scrub radius~5;kingpin inclination|kpi~5;heave spring|third spring~5;anti lift~5'],
+['Fluids','Name a term you would see on a centrifugal pump curve or spec sheet.','head|total head~1;flow rate|flow|gpm~1;efficiency~1;npsh required|npshr|npsh~2;brake horsepower|bhp|power~2;impeller diameter|impeller size~2;rpm|speed~2;best efficiency point|bep~3;shutoff head~3;system curve~3;operating point|duty point~3;npsh available|npsha~3;cavitation~3;discharge pressure|max pressure~3;runout~4;specific speed~4;minimum continuous flow|minimum flow~4;affinity laws~4;number of stages|stages~4;suction lift~4;suction specific speed~5;viscosity correction~5'],
+['Materials','Name a heat treatment process for steel.','annealing~1;quenching~1;tempering~1;hardening|through hardening~1;normalizing~2;case hardening~2;carburizing~2;stress relieving~2;nitriding~3;induction hardening~3;flame hardening~3;carbonitriding~3;austempering~4;martempering|marquenching~4;spheroidizing~4;precipitation hardening|aging~4;cryogenic treatment|cryo treatment~4;solution annealing~4;process annealing~4;double tempering~4;nitrocarburizing|ferritic nitrocarburizing|melonite|tufftride~5;boriding|boronizing~5;laser hardening~5;quench and partition~5'],
+['Design','Name a geometric tolerance from GD&T.','flatness~1;position|true position~1;perpendicularity~2;parallelism~2;straightness~2;circularity|roundness~2;cylindricity~3;profile of a surface|surface profile|profile~3;concentricity~3;angularity~3;circular runout|runout~3;profile of a line|line profile~4;total runout~4;symmetry~4'],
+['Mechanical design','Name a feature that creates a stress concentration in a part.','hole~1;sharp corner|sharp edge~1;notch~1;crack~1;keyway~2;thread|thread root~2;groove~2;shoulder|step|change in cross section~2;small fillet radius|fillet~2;weld toe|weld~3;scratch|tool mark~3;snap ring groove|retaining ring groove~3;cross hole~3;press fit edge|press fit~4;inclusion~4;porosity|void~4;rivet hole~3;cutout|window cutout|square window~4;spline~4;oil hole~4;undercut~4;corrosion pit|pit~4;surface roughness~4;decarburized surface~5;fretting scar~5'],
+['Machinery','Name a cause of vibration in rotating machinery.','imbalance|unbalance~1;misalignment~1;bearing failure|bad bearing|bearing defect~1;looseness|loose bolts~2;bent shaft~2;resonance~2;gear mesh|gear wear|gear tooth damage~2;rubbing|rub~3;cavitation~3;belt problems|loose belt|worn belt~3;critical speed~3;blade pass~4;oil whirl|oil whip~4;soft foot~4;eccentricity~4;thermal bow~4;torsional vibration~4;coupling wear|worn coupling~4;broken rotor bar~5;air gap eccentricity|electrical unbalance~5;flow turbulence|recirculation~5;vortex shedding~5'],
+['Buildings','Name a component in a building\'s HVAC system.','compressor~1;condenser~1;evaporator~1;thermostat~1;ductwork|duct~1;air filter|filter~1;furnace~1;blower|fan~2;expansion valve|txv~2;air handler|air handling unit|ahu~2;refrigerant~2;boiler~2;chiller~3;cooling tower~3;damper~3;diffuser|register|vent~2;heat exchanger~3;vav box|variable air volume~4;economizer~4;erv|hrv|energy recovery ventilator~4;reversing valve~4;plenum~3;return grille~3;humidifier~3;fan coil unit~4;accumulator~4;receiver drier|filter drier~4;condensate pan|drain pan~4;pressure switch~4;building automation|bms~5;makeup air unit~5'],
+['Electrical','Name something specified on a battery\'s datasheet.','capacity|amp hours|mah~1;voltage|nominal voltage~1;weight|mass~2;dimensions|size~2;chemistry~2;c rate|max discharge rate~2;cycle life~2;energy|watt hours~2;internal resistance|impedance~3;self discharge~3;cutoff voltage|discharge cutoff~3;charge voltage~3;max charge current~3;operating temperature|temperature range~3;energy density~3;specific energy~4;power density~4;peak current|pulse current~4;depth of discharge~4;calendar life~4;state of health~5;coulombic efficiency~5;thermal runaway temperature~5'],
+['Controls','Name a concept or tool from control systems engineering.','pid|pid controller~1;feedback~1;proportional|integral|derivative~1;gain~1;overshoot~2;setpoint~2;transfer function~2;open loop|closed loop~2;rise time~2;settling time~2;steady state error~2;bode plot~3;root locus~3;phase margin~3;gain margin~3;damping ratio~3;natural frequency~3;poles|zeros~3;state space~3;feedforward~3;stability~3;laplace transform~3;step response~3;bandwidth~4;nyquist plot|nyquist~4;kalman filter~4;integral windup|windup~4;bang bang~4;deadband~4;lqr~5;observer~5;mpc|model predictive control~5;lead lag compensator~5;ziegler nichols~5'],
+['Manufacturing','Name a defect you might find in a weld.','porosity~1;cracking|crack~1;undercut~2;lack of fusion~2;incomplete penetration|lack of penetration~2;slag inclusion~2;spatter~2;burn through~2;distortion|warping~2;overlap~3;excessive reinforcement~3;underfill~3;crater crack~3;hot cracking~3;hydrogen cracking|cold cracking~4;lamellar tearing~4;arc strike~4;tungsten inclusion~4;residual stress~4;misalignment|hi lo~4;haz embrittlement|haz softening~5;wormhole porosity~5;cold lap~5'],
+['Structures','Name a type of load a structural engineer designs a building for.','dead load|dead~1;live load|live~1;wind~1;snow~1;seismic|earthquake~1;thermal~2;impact~3;rain|ponding~3;soil pressure|lateral earth pressure~3;hydrostatic|water pressure~3;ice~3;flood~3;construction load~3;roof live load~3;point load|concentrated load~2;distributed load~2;uplift~3;vibration|dynamic~3;fatigue|cyclic~4;blast~4;settlement~4;crane load~4;creep|shrinkage~5;tsunami~5;vehicle impact~4;prestress~5'],
+['Instrumentation','Name a way to measure temperature.','thermocouple~1;thermometer~1;thermistor~2;rtd|resistance temperature detector~2;infrared thermometer|ir gun|pyrometer~2;thermal camera|thermal imaging~2;bimetallic strip~3;liquid in glass thermometer~3;thermochromic paint|temperature label|temperature strip~4;ic temperature sensor|lm35|semiconductor sensor~4;fiber bragg grating|fiber optic~5;two color pyrometer~5;phosphor thermometry~5;gas thermometer~5;johnson noise thermometry~5;tempilstik|temperature crayon~5;acoustic thermometry~5'],
+['Aerospace','Name a way to make an aircraft wing generate more lift.','increase angle of attack|angle of attack~1;flaps~1;increase speed|go faster~1;slats~2;more camber|camber~2;bigger wing|larger wing area~2;vortex generators~3;slots~3;fowler flaps~3;higher air density|lower altitude~3;ground effect~4;krueger flaps~4;leading edge extension|lex|strakes~4;gurney flap~4;higher aspect ratio~4;blown flaps~5;boundary layer suction|boundary layer control~5;circulation control|coanda~5;canard~4'],
+['Manufacturing','Name an additive manufacturing (3D printing) process.','fdm|fff|fused deposition modeling~1;sla|stereolithography|resin~1;sls|selective laser sintering~2;dlp~3;msla~3;mjf|multi jet fusion~3;polyjet|material jetting~3;binder jetting~3;dmls|slm|laser powder bed fusion|lpbf~3;ebm|electron beam melting~4;ded|directed energy deposition~4;waam|wire arc additive~4;continuous fiber printing~4;concrete printing~4;bioprinting~4;clip|carbon dls~4;lom|sheet lamination~5;cold spray~5;lens~5;two photon polymerization~5'],
+['Automotive','Name a component inside an internal combustion engine.','piston~1;crankshaft~1;camshaft~1;connecting rod|con rod~1;valve~1;spark plug~1;cylinder head~2;head gasket~2;piston rings|rings~2;timing belt|timing chain~2;fuel injector~2;oil pump~2;water pump~2;flywheel~2;engine block|block~2;intake manifold~2;exhaust manifold~2;throttle body~3;rocker arm~3;lifter|tappet~3;pushrod~3;valve spring~3;main bearings|rod bearings~3;oil pan~3;wrist pin|gudgeon pin~3;thermostat~3;harmonic balancer~4;pcv valve~4;glow plug~4;cam phaser~4;balance shaft~4;valve guide~4;oil squirter|piston cooling jet~5'],
+['Materials','Name a property you get from a tensile test.','yield strength|yield~1;ultimate tensile strength|uts|tensile strength~1;youngs modulus|elastic modulus|modulus~1;elongation|percent elongation|ductility~2;reduction in area~3;fracture strength|breaking strength~2;proportional limit~3;elastic limit~3;necking~3;strain hardening~3;0.2 offset yield|offset yield~3;toughness~3;resilience~4;uniform elongation~4;upper yield point|lower yield point~4;true stress|true strain~4;strain hardening exponent~5;luders band|yield point elongation~5;poissons ratio~4'],
+['Materials','Name a method of preventing corrosion.','paint|coating~1;galvanizing~1;stainless steel~1;cathodic protection|cathodic~2;sacrificial anode~2;anodizing~2;powder coating~2;plating|zinc plating|chrome plating|nickel plating~2;oil|grease~2;corrosion inhibitor|inhibitor~3;impressed current~3;passivation~3;isolating dissimilar metals|dielectric union~3;sealant~3;dehumidification~3;conversion coating|chromate|phosphate~4;cladding|alclad~4;thermal spray~4;epoxy coated rebar~4;concrete cover~4;vci|vapor corrosion inhibitor~4;drainage design|avoid crevices~4;cerakote~5;ceramic coating~4'],
+['Thermal','Name a type of heat exchanger.','shell and tube~1;plate~1;radiator~1;double pipe|tube in tube~2;finned tube~2;air cooled~2;cross flow~2;counterflow~2;parallel flow~3;intercooler~2;condenser~2;evaporator~2;plate fin~3;cooling tower~3;heat pipe~3;regenerator~3;recuperator~3;spiral~4;economizer~3;u tube~4;kettle reboiler~4;jacketed vessel~4;microchannel~4;rotary wheel|heat wheel~4;scraped surface~5;printed circuit~5;direct contact~5;hairpin~5'],
+['Tools','Name a piece of software engineers use for design or analysis.','solidworks~1;matlab~1;autocad~1;ansys~1;excel~1;fusion 360|fusion~1;simulink~2;catia~2;creo~2;nx|siemens nx~2;inventor~2;onshape~2;labview~3;abaqus~3;comsol~3;python~2;star ccm|starccm~3;fluent~3;revit~3;altium~3;kicad~3;ltspice|spice~3;openfoam~4;nastran~4;hypermesh~4;adams~4;solid edge~4;mastercam~4;etabs|sap2000~4;staad~4;civil 3d~4;aspen plus~4;gt suite~4;rhino~4;optimumk~5;carsim~5;lotus suspension analyzer~5;teamcenter|windchill~5'],
+['Fluids','Name something that can cause a centrifugal pump to cavitate.','low suction pressure~1;not enough npsh|low npsha|insufficient npsh~2;high fluid temperature|hot fluid~2;clogged suction strainer|clogged filter|blocked suction~2;suction lift too high~3;low tank level~3;undersized suction pipe~3;partially closed suction valve~3;running too far out on curve|high flow~3;air entrainment|vortexing~4;too many fittings on suction|long suction line~4;high pump speed~4;high altitude~4;high viscosity~4;operating below minimum flow|recirculation~5'],
+['Vehicle dynamics','Name an aerodynamic device on a race car.','rear wing|wing~1;front wing~1;diffuser~1;splitter~2;undertray|floor~2;side skirts~2;canards|dive planes~2;spoiler~2;gurney flap~3;endplates~3;vortex generators~3;drs~3;louvres|louvers~3;barge boards~4;venturi tunnels~4;beam wing~4;wheel covers|wheel fairings~4;shark fin~4;swan neck mount~5;fan car|suction fan~5;t wing~5;nolder~5'],
+['Mechanics','Name a term from beam bending or mechanics of materials.','moment of inertia|second moment of area~1;bending moment~1;shear force~1;deflection~1;neutral axis~2;stress~1;strain~1;factor of safety~2;section modulus~2;cantilever~2;simply supported~2;mohrs circle~3;principal stress~3;von mises~3;tresca~4;flexure formula~3;euler buckling|buckling~3;slenderness ratio~4;radius of gyration~4;parallel axis theorem~3;polar moment of inertia~3;torsion~3;shear flow~4;superposition~4;castigliano~5;moment area method~5;double integration~4;elastic curve~4;plastic hinge~5;macaulay~5'],
+['Manufacturing','Name a defect in an injection-molded plastic part.','warpage|warping~1;flash~1;short shot~1;sink marks~2;voids|bubbles~2;weld lines|knit lines~2;flow lines~3;burn marks|dieseling~3;jetting~3;splay|silver streaks~3;delamination~4;stringing~4;gate blush~4;ejector pin marks~4;black specks~4;brittleness~4;discoloration~3;cracking~3;record grooves~5;orange peel~5'],
+['Electrical','Name a device that protects an electrical circuit.','fuse~1;circuit breaker~1;gfci|rcd|ground fault~2;surge protector~2;afci|arc fault~3;tvs diode~3;mov|varistor~3;polyfuse|resettable fuse~3;fuse link~4;overload relay~3;zener diode~4;reverse polarity diode~4;crowbar circuit~4;isolation transformer~4;lightning arrester~4;grounding~3;thermal cutoff~4;efuse~5;current limiter~4;mcb|mccb~4'],
+['Aerospace','Name a source of drag on an aircraft.','skin friction~1;form drag|pressure drag~1;induced drag|lift induced~1;parasite drag|parasitic~1;wave drag~2;interference drag~2;landing gear~2;flaps~3;profile drag~3;spoilers|speed brakes~3;icing|ice~3;trim drag~4;cooling drag~4;base drag~4;antennas|protuberances~4;ram drag~5;excrescence drag~5;leakage drag~5;pitot tube~4;wheels|tires~3;struts~3;engine pylon|pylon~3;engine nacelle|nacelle~3;drop tank|external fuel tank~3;wingtip vortices~2;fuselage~2;tail~3;missiles|bombs|external stores~4;rivets~4;surface roughness|dirt|bugs~4;open doors|gear doors~4;radiator|cooling air~4;flap tracks|flap track fairings~5;gaps|control surface gaps~5;windmilling propeller|propeller~4;wipers~5;sensors|probes~4'],
+['Manufacturing','Name a way to permanently join two pieces of metal.','weld|welding~1;rivet|riveting~1;mig|gmaw~2;tig|gtaw~2;stick welding|smaw~2;solder|soldering~2;braze|brazing~2;spot weld|resistance spot weld~3;press fit|shrink fit~3;flux core|fcaw~3;oxyacetylene welding|gas welding~3;crimping~3;friction stir weld|fsw~4;friction weld|inertia weld~4;laser weld~4;ultrasonic weld~4;forge weld~4;seam weld~4;submerged arc|saw~4;clinching~4;self piercing rivet|spr~4;electron beam weld|ebw~5;explosion weld~5;diffusion bonding~5;thermite weld|cadweld~5;cold weld~5;electroslag~5'],
+['Vehicle dynamics','Name a part of a car\'s suspension.','shock absorber|shock|damper~1;spring|coil spring~1;strut~1;control arm|a arm|wishbone~2;ball joint~2;sway bar|anti roll bar~2;bushing~2;leaf spring~2;tie rod~3;upright|knuckle~3;end link~3;torsion bar~3;trailing arm~3;hub~3;wheel bearing~3;coilover~3;pushrod~4;bell crank|rocker~4;panhard rod~4;bump stop~4;toe link~4;rod end|heim joint~4;radius rod~4;watts linkage~5;pullrod~5;de dion tube~5;heave spring|third spring~5;inerter|j damper~5'],
+['Aerospace','What might an aeronautical engineer measure in a wind-tunnel test?','lift~1;drag~1;pressure distribution|pressure~2;airspeed|velocity~2;angle of attack~2;pitching moment|moment~3;lift coefficient~3;drag coefficient~3;reynolds number~3;turbulence intensity|turbulence~3;flow separation|stall~3;wake|vortex shedding~3;yawing moment~4;rolling moment~4;side force~4;boundary layer~4;skin friction~4;flutter~4;center of pressure~4;shock location~4;heat flux~5;strouhal number~5;downwash~5;hinge moment~5;buffet~5'],
+['Structures','Name something that helps a building survive an earthquake.','shear wall~1;cross bracing|braced frame~1;base isolation|base isolator~2;tuned mass damper~2;dampers|damper~2;moment frame~3;ductility~3;reinforced concrete~2;anchor bolts~3;seismic retrofit~3;diaphragm~4;hold downs~4;seismic joint~4;viscous damper~4;soft story retrofit~4;buckling restrained brace|brb~5;friction pendulum~5;lead rubber bearing~5;rocking wall~5;shape memory alloy~5;frp wrap|carbon fiber wrap~5']
+];
+const D=[2,2,2,3,3,2,3,2,3,2,2,1,1,2,2,2,1,2,2,1,2,1,2,1,3,1,2,3,2,2,1,1,2,2];
+const BANK2=[
+['Civil',1,'Name a type of bridge.','suspension~1;beam|girder~1;arch~1;truss~1;cable stayed~2;cantilever~2;bascule|drawbridge~3;pontoon|floating~3;swing~3;vertical lift|lift~3;covered~3;box girder~3;rope|footbridge~3;viaduct~3;log~3;trestle~3;tied arch|bowstring~4;moveable~4;pratt truss~4;warren truss~4;through arch~4;culvert~4;bailey~4;stress ribbon~5;extradosed~5;clapper~5;transporter~5;tilting~5;submersible~5'],
+['Mechanical',1,'Name a type of gear.','spur~1;helical~1;bevel~1;worm~1;rack|rack and pinion~2;planetary|epicyclic|sun gear~2;herringbone|double helical~2;pinion~2;ring gear|internal gear~3;hypoid~3;spiral bevel~3;miter~3;sprocket~3;idler~3;differential~3;crown~4;harmonic|strain wave~4;cycloidal~4;crossed helical~4;ratchet~4;non circular~5;face gear~5;magnetic gear~5;zerol~5'],
+['Fluids',1,'Name a type of pump.','centrifugal~1;water pump~1;piston|reciprocating~2;diaphragm~2;gear pump~2;submersible~2;sump pump~2;hand pump|bilge pump~2;vacuum pump~2;fuel pump~2;oil pump~2;peristaltic~3;screw pump|progressive cavity~3;rotary vane|vane pump~3;axial flow~3;plunger~3;syringe~3;heat pump~3;lobe~4;jet pump|ejector~4;bellows~4;hydraulic ram~4;scroll~4;roots blower~4;metering pump|dosing pump~4;mixed flow~5;turbomolecular~5;diffusion pump~5;regenerative turbine~5;magnetic drive~5;airlift~5;hydraulic pump~2;bicycle pump|tire pump|air pump~2;axial piston~3;radial piston~4;concrete pump~3;circulator|circulation pump~3;booster pump~3;well pump|deep well pump~3;slurry pump|trash pump|sludge pump~4;infusion pump|insulin pump~4;pitcher pump~4;swashplate pump~4;rope pump|rope and washer~5;chain pump~5;bucket pump|noria|water wheel~5;hydraulic ram|ram pump~4;solar pump~4;geyser pump|bubble pump~5'],
+['Fluids',1,'Name a type of valve.','ball valve~1;gate valve~1;check valve|non return~1;butterfly valve~1;globe valve~2;needle valve~2;solenoid valve~2;relief valve|pressure relief|safety valve~2;faucet|tap~2;plug valve~3;diaphragm valve~3;poppet~3;spool valve~3;pressure regulator~3;thermostatic valve~3;float valve|ballcock~3;expansion valve|txv~3;flapper~3;control valve~3;pinch valve~4;knife gate~4;angle valve~4;foot valve~4;reed valve~4;duckbill~4;swing check~4;proportional valve~4;rotary valve~4;heart valve~4;sleeve valve~5;tesla valve~5'],
+['Electrical',1,'Name a type of electric motor.','dc motor|brushed~1;brushless|bldc~1;stepper~1;induction|squirrel cage~1;ac motor~1;servo~2;synchronous~2;universal~3;linear motor~3;pmsm~3;outrunner~3;hub motor~3;gearmotor~3;shaded pole~4;wound rotor~4;switched reluctance~4;coreless~4;axial flux|pancake~4;voice coil~4;piezo motor|ultrasonic motor~4;split phase~4;capacitor start~4;series wound~4;shunt wound~4;hysteresis motor~5;homopolar~5;torque motor~5'],
+['Mechanical',1,'Name a type of fastener.','bolt~1;screw~1;nail~1;rivet~1;nut~1;washer~2;pin|dowel~2;staple~2;zip tie|cable tie~2;circlip|retaining ring|snap ring~3;cotter pin~3;wall anchor|anchor~3;set screw~3;stud~3;clevis pin~3;roll pin|spring pin~3;velcro|hook and loop~3;hose clamp~3;lag bolt~3;toggle bolt~3;u bolt~3;eye bolt~3;wing nut~3;nyloc|lock nut~3;rivet nut|rivnut~4;helicoil|threaded insert~4;castle nut~4;tee nut~4;pem nut|clinch nut~4;dzus~5;cleco~5'],
+['Mechanical',1,'Name a type of bearing.','ball bearing~1;roller bearing~1;needle~2;tapered roller~2;thrust~2;plain bearing|bushing|sleeve|journal~2;spherical~3;linear bearing~3;angular contact~3;pillow block~3;cylindrical roller~3;deep groove~3;magnetic~4;hydrodynamic|fluid film~4;air bearing~4;jewel~4;rod end|heim~4;slewing ring~4;self aligning~4;flanged~4;hydrostatic~4;flexure~5;crossed roller~5'],
+['Electrical',1,'Name a passive electronic component.','resistor~1;capacitor~1;inductor~1;transformer~2;potentiometer|pot~2;fuse~2;thermistor~3;choke~3;rheostat~3;photoresistor|ldr~3;switch~3;supercapacitor~3;wire~3;crystal|quartz crystal~4;varistor|mov~4;ferrite bead~4;antenna~4;relay~4;connector~4;piezo buzzer~4;polyfuse~4;memristor~5;spark gap~5;saw filter~5;attenuator~5;balun~5'],
+['Energy',1,'Name a way to generate electricity.','solar|photovoltaic~1;wind~1;hydroelectric|hydro|dam~1;coal~1;nuclear|fission~1;natural gas|gas turbine~1;geothermal~2;generator~2;alternator|dynamo~2;battery~2;fuel cell~3;tidal~3;wave~3;biomass~3;piezoelectric~3;solar thermal|csp~3;hand crank~3;regenerative braking~3;thermoelectric|seebeck|peltier~4;rtg~4;static electricity|van de graaff|triboelectric~4;stirling engine~4;lemon battery|galvanic cell~4;biogas|landfill gas~4;incineration|waste to energy~4;otec|ocean thermal~5;osmotic~5;magnetohydrodynamic~5;betavoltaic~5'],
+['Civil',2,'Name a type of building foundation.','slab|slab on grade~1;basement~1;crawl space~1;pile|driven pile~2;spread footing|footing|strip footing~2;mat|raft~2;caisson|drilled shaft|drilled pier~3;pier and beam~3;helical pile|screw pile~3;pad footing|isolated footing~3;micropile~4;grade beam~4;pile cap~4;floating foundation~4;rubble trench~4;combined footing~4;frost protected shallow~5;stone column~5;wood foundation~5;strap footing~5'],
+['Robotics',1,'Name a sensor commonly used on a robot.','camera~1;lidar~1;ultrasonic|sonar~1;imu|accelerometer|gyroscope~1;encoder~2;infrared|ir~2;limit switch~2;load cell|force sensor~2;bump sensor|bumper~2;gps~2;current sensor~3;thermistor|temperature~3;time of flight|tof~3;radar~3;touch|tactile~3;magnetometer|compass~3;potentiometer~3;hall effect~3;microphone~3;depth camera|stereo camera|kinect~3;line sensor~3;proximity sensor~3;color sensor~3;strain gauge~4;barometer~4;odometry~4;event camera~5;resolver~5'],
+['Aerospace',1,'Name a part of a jet engine.','fan~1;compressor~1;turbine~1;combustor|combustion chamber~1;nozzle|exhaust~1;inlet|intake~2;shaft|spool~2;blades~2;afterburner~2;nacelle~3;bypass duct~3;stator|vanes~3;fuel injector~3;igniter~3;bearings~3;thrust reverser~3;spinner|nose cone~3;gearbox~4;fadec~4;rotor disk~4;casing~4;liner~4;starter~4;bleed valve~4;flame holder~4;variable stator vanes~5;labyrinth seal~5;mixer~5'],
+['Materials',2,'Name a type or grade of steel.','stainless~1;carbon steel|mild steel~1;tool steel~2;alloy steel~2;galvanized~2;high speed steel|hss~3;spring steel~3;damascus~3;weathering steel|corten~3;chromoly|4130~3;304~3;316~3;cast steel~3;rebar~3;a36~3;4140~4;1018~4;1045~4;maraging~4;duplex~4;austenitic~4;ferritic~4;martensitic~4;hsla~4;electrical steel|silicon steel~4;52100~4;d2~4;o1~4;a2~4;17-4 ph|17-4~4;dual phase~5;twip~5;wootz~5;h13~5'],
+['Thermal',2,'Name a thermodynamic cycle.','otto~1;diesel~1;carnot~1;rankine~2;brayton~2;refrigeration|vapor compression~2;stirling~2;atkinson~3;combined cycle~3;two stroke|four stroke~3;miller~4;ericsson~4;organic rankine~4;dual cycle|sabathe~4;absorption~4;kalina~5;lenoir~5;humphrey~5;bell coleman~5;linde~5;allam~5'],
+['Manufacturing',1,'Name a machining or material-removal process.','milling~1;turning|lathe~1;drilling~1;grinding~1;sawing|cutting~2;boring~2;tapping~2;laser cutting~2;waterjet~2;plasma cutting~2;sanding~2;polishing~2;filing~2;reaming~3;edm|wire edm~3;honing~3;threading~3;facing~3;deburring~3;countersinking|counterboring~3;routing~3;engraving~3;sandblasting~3;lapping~4;broaching~4;shaping|planing~4;knurling~4;chemical etching~4;ecm~4;hobbing~4;parting~4;ultrasonic machining~5;skiving~5;superfinishing~5'],
+['Manufacturing',1,'Name a way to make a plastic part.','injection molding~1;3d printing|fdm~1;blow molding~2;extrusion~2;thermoforming|vacuum forming~2;cnc machining~2;rotational molding|rotomolding~3;compression molding~3;urethane casting|casting~3;sla|resin printing~3;sls~3;laser cutting~3;overmolding|insert molding~3;mjf~4;reaction injection molding~4;transfer molding~4;dip molding~4;blown film~4;foam molding~4;pultrusion~4;calendering~5;gas assist molding~5;plastic welding~5'],
+['Civil',2,'Name a test done on concrete.','slump~1;compressive strength|cylinder test~1;air content~2;rebound hammer|schmidt hammer~3;core~3;flexural|beam test~3;split tensile~3;temperature~3;unit weight|density~3;ultrasonic pulse velocity~4;chloride~4;permeability~4;maturity~4;setting time~4;flow table~4;cover meter|gpr~4;shrinkage~4;freeze thaw~4;vebe~5;compaction factor~5;half cell~5;carbonation~5'],
+['Aerospace',1,'Name a control surface on an airplane.','aileron~1;elevator~1;rudder~1;flaps~1;spoilers~2;slats~2;trim tab~2;horizontal stabilizer~2;stabilator~3;elevon~3;speed brake|airbrake~3;canard~3;vertical stabilizer|fin~3;ruddervator~4;flaperon~4;servo tab~4;krueger flap~5;taileron~5;spoileron~5'],
+['Materials',1,'Name a property you\'d look up on a material\'s data sheet.','density~1;yield strength~1;tensile strength|uts~1;hardness~1;youngs modulus|elastic modulus|stiffness~2;melting point~2;thermal conductivity~2;elongation|ductility~2;poissons ratio~3;fatigue strength|endurance limit~3;thermal expansion|cte~3;specific heat~3;resistivity|electrical conductivity~3;shear modulus~3;shear strength~3;compressive strength~3;impact strength|toughness~3;corrosion resistance~3;cost~3;fracture toughness~4;creep strength~4;glass transition~4;machinability~4;weldability~4;dielectric strength~4;coefficient of friction~4;thermal diffusivity~5;emissivity~5;refractive index~5'],
+['Thermal',1,'Name a way to pull heat out of electronics.','heat sink~1;fan~1;liquid cooling|water cooling~1;conduction~1;convection~1;thermal paste~2;heat pipe~2;radiation~2;vapor chamber~3;peltier|thermoelectric~3;immersion cooling~3;thermal pad~3;cold plate~3;phase change material~4;heat spreader~4;liquid nitrogen~4;evaporative cooling~4;graphite sheet~5;jet impingement~5;microchannel~5'],
+['Chemical',3,'Name a unit operation in chemical engineering.','distillation~1;filtration~1;evaporation~2;crystallization~2;drying~2;heat exchange~2;mixing~2;absorption~3;adsorption~3;extraction~3;centrifugation~3;sedimentation|settling~3;reverse osmosis|membrane separation~3;grinding|size reduction~3;condensation~3;stripping~4;leaching~4;humidification~4;screening~4;fluidization~4;flash~4'],
+['Automotive',1,'Name something that can make a car more fuel efficient.','tire pressure~1;aerodynamics~1;weight reduction|lighter~1;hybrid~2;turbo|turbocharger~2;eco mode~2;cruise control~2;smooth driving~2;direct injection~3;start stop~3;cvt~3;low rolling resistance tires~3;regenerative braking~3;variable valve timing|vvt~3;low viscosity oil~3;remove roof rack~3;air filter~3;alignment~3;more gears~4;cylinder deactivation~4;atkinson cycle~4;egr~4;higher compression~4;lean burn~4;tonneau cover~4;belly pan~4;active grille shutters~5'],
+['Buildings',1,'Name a feature that helps keep a basement dry.','sump pump~1;gutters~1;dehumidifier~1;french drain|drain tile~2;downspout extension|downspout~2;vapor barrier~2;sealer|drylok~2;waterproofing membrane~3;grading|slope away~3;interior drain~3;window well cover~3;backup sump pump~3;splash block~3;backwater valve~4;dimple mat~4;capillary break~4;encapsulation~4;rain garden~4;dry well~4;crack injection~4;bentonite~5;crystalline waterproofing~5;waterstop~5'],
+['Mechanical',1,'Name something that stores mechanical energy for later release.','spring~1;flywheel~1;rubber band~1;raised weight|counterweight~2;compressed air~2;bow|slingshot|catapult~2;pumped hydro~2;bungee~2;hydraulic accumulator~3;mainspring~3;torsion bar~3;leaf spring~3;gas spring|gas strut~3;torsion spring~3;pendulum~3;trampoline~3;belleville washer~4;air spring~4;pole vault pole~4;kers~4;constant force spring~5;volute spring~5'],
+['Shop',1,'Name a hand tool you\'d find in a machine shop.','wrench~1;hammer~1;screwdriver~1;pliers~1;tape measure~1;file~2;hacksaw~2;caliper~2;allen key|hex key~2;torque wrench~2;mallet~2;clamp|c clamp~2;level~2;socket wrench|ratchet~2;micrometer~3;square~3;center punch~3;tap and die|tap|die~3;vise grips|locking pliers~3;chisel~3;wire brush~3;tin snips~3;scribe~4;deburring tool~4;feeler gauge~4;dial indicator~4;edge finder~4;reamer~4'],
+['Shop',1,'Name a power tool.','drill~1;circular saw~1;angle grinder~1;impact driver~2;jigsaw~2;sander~2;table saw~2;miter saw~2;band saw~2;drill press~2;impact wrench~2;router~3;reciprocating saw|sawzall~3;dremel|rotary tool~3;heat gun~3;nail gun~3;belt sander~3;bench grinder~3;hammer drill~3;lathe~3;milling machine~3;welder~3;planer~4;oscillating tool~4;plasma cutter~4;scroll saw~4;rotary hammer|sds~4;tile saw~4;biscuit joiner~5;jointer~5'],
+['Civil',1,'Name a material used to build a bridge.','steel~1;concrete~1;wood|timber~1;reinforced concrete~2;stone|masonry~2;rebar~2;steel cable|cables~2;prestressed concrete~3;aluminum~3;cast iron|wrought iron|iron~3;brick~3;asphalt~3;rope~3;carbon fiber|frp~4;bamboo~4;glass~4;weathering steel~4;glulam~4;stainless steel~4;granite~4;rubber bearings~5'],
+['Mechanical',1,'Name a part of a bicycle.','chain~1;pedal~1;wheel~1;handlebar~1;seat|saddle~1;frame~1;brake~1;tire~1;spoke~2;derailleur~2;cassette|gears~2;crank~2;fork~2;rim~2;hub~2;chainring~3;bottom bracket~3;headset~3;stem~3;seatpost~3;shifter~3;brake lever~3;valve|presta|schrader~3;freewheel~4;dropout~4;quick release~4;chainstay|seatstay~4;spoke nipple~5'],
+['Energy',1,'Name a renewable energy source.','solar~1;wind~1;hydro~1;geothermal~2;tidal~2;wave~2;biomass~2;biofuel~3;ethanol~3;wood~3;hydrogen~3;biogas~4;pumped hydro~4;ocean thermal|otec~5;osmotic~5'],
+['Automotive',1,'Name something you\'d find on a car\'s dashboard.','speedometer~1;tachometer~1;fuel gauge~1;clock~2;check engine light~2;odometer~2;temperature gauge~2;turn signal indicator~2;oil pressure light~3;battery light~3;high beam indicator~3;seatbelt warning~3;abs light~3;tire pressure light|tpms~3;trip meter~3;gear indicator~3;airbag light~4;traction control light~4;cruise control indicator~4;boost gauge~5'],
+['Units',1,'Name a unit of pressure.','psi~1;pascal~1;bar~1;atmosphere|atm~1;kilopascal|kpa~1;megapascal|mpa~2;torr~2;mmhg|millimeters of mercury~2;inches of mercury|inhg~3;millibar~3;psig|psia~3;ksi~3;inches of water~4;hectopascal|hpa~4;barye~5;technical atmosphere~5'],
+['Units',1,'Name a unit of energy.','joule~1;calorie~1;kilowatt hour|kwh~1;btu~2;electron volt|ev~2;kilocalorie~2;watt hour~2;foot pound~3;erg~3;therm~3;newton meter~3;horsepower hour~4;ton of tnt~4;quad~5;hartree~5'],
+['Materials',1,'Name a metal commonly used in engineering.','steel~1;aluminum|aluminium~1;copper~1;titanium~1;iron~1;brass~2;bronze~2;stainless steel~2;nickel~2;zinc~2;magnesium~3;tin~3;lead~3;tungsten~3;chromium~3;silver~3;gold~3;inconel~4;cobalt~4;molybdenum~4;platinum~4;beryllium copper~5;tantalum~5;niobium~5;monel~5;hastelloy~5;invar~5;zirconium~5'],
+['Materials',1,'Name a plastic or polymer used in engineering.','abs~1;pla~1;nylon~1;pvc~1;polyethylene|hdpe|ldpe~1;polycarbonate~2;polypropylene~2;acrylic|pmma|plexiglass~2;petg|pet~2;ptfe|teflon~2;polystyrene|styrofoam~2;delrin|acetal|pom~3;tpu~3;epoxy~3;silicone~3;polyurethane~3;kevlar~3;rubber|neoprene|epdm~3;uhmw~4;peek~4;ultem|pei~5;pps~5'],
+['Materials',2,'Name a composite material.','carbon fiber~1;fiberglass~1;kevlar~2;concrete~2;reinforced concrete~2;plywood~2;mdf~3;osb|particleboard~3;honeycomb sandwich|sandwich panel~3;wood~3;glulam~4;cermet~4;metal matrix composite~4;ceramic matrix composite~4;bone~4;g10|fr4~4;laminated glass~4;asphalt~4;carbon carbon~5;micarta~5'],
+['Aerospace',1,'Name a part of an airplane.','wing~1;fuselage~1;tail|empennage~1;engine~1;cockpit~1;landing gear~1;propeller~2;aileron~2;rudder~2;elevator~2;flaps~2;winglet~2;vertical stabilizer~2;horizontal stabilizer~2;slats~3;spoilers~3;nacelle~3;pitot tube~3;cargo hold~2;black box|flight recorder~2;apu~4;bulkhead~4;spar~4;rib~4;stringer~4;radome~4;fairing~4;static port~5'],
+['Electrical',1,'Name something you can measure with a multimeter.','voltage~1;current~1;resistance~1;continuity~1;capacitance~2;frequency~2;ac voltage|dc voltage~2;diode test~3;temperature~3;duty cycle~4;inductance~4;transistor gain|hfe~5'],
+['Electrical',1,'Name a logic gate.','and~1;or~1;not|inverter~1;nand~2;nor~2;xor~2;xnor~3;buffer~3;tri state buffer~4'],
+['Software',1,'Name a programming language engineers use.','python~1;matlab~1;c|c++|cpp~1;java~2;javascript~2;arduino~2;labview~3;verilog~3;vhdl~3;fortran~3;r~3;rust~3;assembly~3;c sharp|csharp~3;vba|visual basic~3;sql~3;julia~4;ladder logic~4;go|golang~4;g code~4;structured text~5;ada~5'],
+['Automotive',1,'Name a part of a car\'s braking system.','brake pads~1;rotor|disc~1;caliper~1;brake fluid~2;master cylinder~2;brake lines~2;drum~2;parking brake|e brake~2;brake pedal~2;brake booster~3;brake shoes~3;abs~3;wheel cylinder~3;caliper piston~3;proportioning valve~4;wheel speed sensor~4'],
+['Automotive',1,'Name a part of a car\'s drivetrain.','transmission|gearbox~1;driveshaft~1;differential~1;axle~1;clutch~1;cv joint~2;flywheel~2;transfer case~3;u joint~3;torque converter~3;half shaft~3;limited slip differential|lsd~3;ring and pinion~4;synchros~4;spool~5'],
+['Electrical',1,'Name a sensor found in a smartphone.','accelerometer~1;gyroscope~1;camera~1;microphone~1;gps~1;proximity~2;ambient light~2;fingerprint~2;magnetometer|compass~2;touchscreen~2;barometer~3;face id|depth sensor~3;lidar~4;temperature~4;hall effect~5'],
+['Construction',1,'Name a piece of lifting equipment.','tower crane~1;mobile crane~1;forklift~1;crane~1;overhead crane|bridge crane~2;gantry crane~2;hoist~2;crawler crane~2;scissor lift~2;jack~2;jib crane~3;boom lift~3;telehandler~3;chain hoist~3;winch~3;pallet jack~3;floating crane~4;derrick~4'],
+['Construction',1,'Name a piece of construction or earthmoving equipment.','excavator~1;bulldozer~1;backhoe~1;dump truck~1;crane~1;loader~2;skid steer|bobcat~2;roller|compactor~2;cement mixer|concrete mixer~2;forklift~2;grader~3;paver~3;trencher~3;pile driver~3;concrete pump~3;scraper~4;tunnel boring machine|tbm~4;dragline~5'],
+['Buildings',1,'Name something that makes a building more energy efficient.','insulation~1;double pane windows~1;led lighting~1;solar panels~1;heat pump~2;smart thermostat~2;weatherstripping~2;air sealing~2;high efficiency hvac~2;cool roof~3;low e glass~3;geothermal~3;shading|overhangs~3;passive solar~3;green roof~3;occupancy sensors~3;erv|energy recovery ventilator~4;thermal mass~4;daylighting~4'],
+['Buildings',1,'Name a type of roof.','gable~1;flat~1;hip~1;gambrel~2;mansard~2;shed~2;butterfly~3;dome~3;a frame~3;sawtooth~4;barrel~4;skillion~4;pyramid~4;green roof~4;bonnet~5'],
+['Energy',1,'Name a component of a home solar power system.','solar panel~1;inverter~1;battery~1;charge controller~2;racking|mounting~2;wiring~2;combiner box~3;disconnect~3;net meter|meter~3;microinverter~3;breaker~3;optimizer~4;mppt~4;tracker~4;junction box~4;rapid shutdown~5'],
+['Energy',1,'Name a part of a wind turbine.','blade~1;tower~1;rotor~1;generator~1;nacelle~2;gearbox~2;hub~2;yaw drive~3;pitch system~3;anemometer~3;brake~3;nose cone~3;transformer~4;main shaft~4'],
+['Electrical',1,'Name something on a printed circuit board.','resistor~1;capacitor~1;trace~1;microcontroller|chip|ic~1;via~2;pad~2;solder mask~2;silkscreen~2;connector~2;led~2;ground plane~3;copper pour~3;mounting hole~3;crystal~3;header~3;test point~4;fiducial~4'],
+['Electrical',1,'Name a type of connector or cable.','usb~1;hdmi~1;ethernet|rj45~1;coaxial|coax~2;xlr~3;bnc~3;db9|d sub~3;banana plug~3;molex~3;barrel jack~3;rca~3;spade~3;ring terminal~3;sma~4;jst~4;dupont~4;anderson~4;xt60~4;deutsch~5'],
+['Electrical',1,'Name a wireless communication technology.','wifi~1;bluetooth~1;cellular|5g|lte~1;nfc~2;rfid~2;gps~2;satellite~2;radio~2;zigbee~3;lora~3;infrared~3;microwave~3;uwb~4;z wave~4;thread~5'],
+['Electrical',1,'Name a microcontroller or dev board.','arduino~1;raspberry pi~1;esp32~2;esp8266~3;stm32~3;teensy~3;pic~3;micro bit~3;pico|rp2040~3;atmega328~4;jetson~4;beaglebone~4;nrf52~5;msp430~5'],
+['Safety',1,'Name a safety device in a factory or machine shop.','emergency stop|e stop~1;machine guard|guard~1;fire extinguisher~1;safety glasses~1;hard hat~1;gloves~1;lockout tagout|lockout~2;eyewash station~2;ear protection~2;first aid kit~2;sprinkler~2;smoke detector~2;light curtain~3;interlock~3;fume hood~3;two hand control~4;safety mat~5'],
+['Design',1,'Name a view or document in an engineering drawing package.','isometric~1;orthographic|front view|top view~1;section view~2;exploded view~2;detail view~2;assembly drawing~2;bill of materials|bom~2;schematic~2;wiring diagram~3;title block~3;elevation~3;floor plan~3;auxiliary view~4;p&id~4'],
+['Fluids',1,'Name a property of a fluid.','density~1;viscosity~1;temperature~1;pressure~1;surface tension~2;specific gravity~2;boiling point~2;vapor pressure~3;bulk modulus|compressibility~3;kinematic viscosity~3;specific heat~3;thermal conductivity~3;flash point~4;pour point~5'],
+['Fluids',2,'Name a type of flow meter.','turbine~2;orifice plate~2;venturi~2;pitot tube~2;rotameter~3;magnetic|mag meter~3;ultrasonic~3;coriolis~3;paddle wheel~3;vortex~4;positive displacement~4;thermal mass~4;weir~4;flow nozzle~4;hot wire anemometer~4'],
+['Buildings',1,'Name a part of a house\'s plumbing.','pipe~1;faucet~1;toilet~1;drain~1;water heater~1;p trap|trap~2;shutoff valve~2;sump pump~2;sewer line~2;vent stack|vent~3;water meter~3;septic tank~3;cleanout~4;backflow preventer~4;pressure regulator~4;expansion tank~4'],
+['Mechanical',1,'Name a type of spring.','compression~1;extension|tension~1;torsion~1;coil~1;leaf~2;belleville|disc~3;gas~3;air~3;clock|spiral~3;wave~4;constant force~4;hairspring~4;volute~5;garter~5'],
+['Automotive',1,'Name a common reason a car won\'t start.','dead battery~1;bad starter~1;out of gas|no fuel~1;bad alternator~2;fuel pump~2;spark plugs~2;corroded terminals~2;ignition switch~3;key fob|immobilizer~3;clogged fuel filter~3;flooded engine~3;timing belt~4;bad ground~4;crankshaft position sensor~4'],
+['Structures',2,'Name a type of truss.','warren~1;pratt~2;howe~2;king post~2;queen post~2;k truss~3;fink~3;bowstring~3;scissor~3;space frame~3;baltimore~4;parker~4;lattice~4;vierendeel~5;pennsylvania~5'],
+['Aerospace',2,'Name something an aerospace engineer worries about at very high speed.','heating|aerodynamic heating~1;drag~1;shock waves~2;sonic boom~2;stability~2;g forces~2;structural loads~2;flutter~3;vibration~3;ablation~4;buffet~4;compressibility~4;plasma blackout~5;boundary layer transition~5'],
+['Aerospace',1,'Name a part of a rocket.','engine|nozzle~1;fuel tank~1;nose cone~1;fins~1;payload~2;oxidizer tank~2;combustion chamber~2;turbopump~3;igniter~3;gimbal~3;fairing~3;avionics~3;heat shield~3;landing legs~3;interstage~4;grid fins~4;injector~4'],
+['Aerospace',2,'Name a rocket propellant.','liquid hydrogen~1;kerosene|rp1~1;liquid oxygen|lox~1;solid propellant~2;methane~2;hydrazine~2;nitrogen tetroxide~3;ammonium perchlorate~3;nitrous oxide~3;hydrogen peroxide~4;udmh~4;aluminum powder~4;htpb~4;xenon~4;mmh~5'],
+['Mechanics',1,'Name a quantity from dynamics or Newton\'s laws.','force~1;mass~1;acceleration~1;velocity~1;momentum~2;inertia~2;displacement~2;weight~2;friction~2;impulse~3;kinetic energy~3;work~3;power~3;angular momentum~3;torque~3'],
+['Mechanics',1,'Name a type of joint in a mechanism.','pin|revolute|hinge~1;ball and socket|spherical~2;slider|prismatic~2;universal|u joint~2;cam~3;gear~3;cylindrical~4;screw|helical~4;planar~5'],
+['Shop',1,'Name a measuring instrument used in a machine shop.','caliper~1;micrometer~1;tape measure~1;ruler~1;dial indicator~2;protractor~2;height gauge~3;gauge blocks~3;feeler gauge~3;cmm~3;thread gauge~4;bore gauge~4;optical comparator~4;surface plate~4;pin gauges~4'],
+['Structures',1,'Name a beam cross-section shape.','i beam~1;rectangular~1;round|circular~1;wide flange~2;channel|c channel~2;angle|l~2;tube|hss~2;box~2;t beam~2;h beam~2;z section~4;hat section~4'],
+['Machinery',1,'Name a way to reduce noise from a machine.','enclosure~1;muffler~1;sound insulation|insulation~1;damping~2;vibration isolators|isolation mounts~2;ear protection~2;balancing~3;lubrication~3;slower speed~3;sound barrier~3;active noise cancellation~4'],
+['Civil',1,'Name an ingredient in concrete.','cement~1;water~1;sand~1;gravel|aggregate~1;fly ash~3;admixture~3;rebar~3;superplasticizer~4;slag~4;air entrainer~4;silica fume~5'],
+['Energy',1,'Name a form of energy.','kinetic~1;potential~1;thermal|heat~1;chemical~1;electrical~1;nuclear~2;light|radiant~2;sound~2;gravitational~2;elastic~3;magnetic~3'],
+['Chemical',2,'Name a type of chemical reactor.','batch~2;cstr|continuous stirred tank~2;plug flow|pfr~2;packed bed~3;fluidized bed~3;fixed bed~3;bioreactor~3;semi batch~4;membrane reactor~4'],
+['Structures',1,'Name a cause of building collapse.','earthquake~1;fire~1;overload~2;foundation failure~2;design error~2;poor construction~2;flood~2;explosion~2;wind|hurricane|tornado~2;corrosion~3;snow load~3;sinkhole~3;fatigue~4'],
+['Materials',2,'Name a glass or ceramic used in engineering.','tempered glass~1;borosilicate|pyrex~2;laminated glass~2;fiberglass~2;porcelain~2;brick~2;tile~2;alumina~3;silicon carbide~3;fused silica|quartz~3;gorilla glass~3;zirconia~4;silicon nitride~4;glass ceramic~4;boron carbide~5']
+];
+
+const BANK3=[
+['Computing',1,'Name a part inside a computer.','cpu|processor~1;gpu|graphics card~1;ram|memory~1;motherboard~1;power supply|psu~1;ssd~1;hard drive|hdd~1;fan~2;heat sink|cpu cooler|cooler~2;case~2;network card|nic~3;sound card~3;m.2 slot|m.2~3;pcie slot~3;thermal paste~3;wifi card~3;cables~3;cmos battery~4;bios chip~4;vrm~4'],
+['Computing',1,'Name a computer operating system.','windows~1;macos|mac os~1;linux~1;android~1;ios~1;ubuntu~2;chrome os~2;unix~3;debian~3;fedora~3;arch linux|arch~3;linux mint|mint~3;red hat|rhel~3;ms dos|dos~3;freebsd~4;freertos|rtos~4;solaris~5;qnx~5;vxworks~5;zephyr~5;haiku~5'],
+['Computing',1,'Name a data structure.','array~1;linked list~1;stack~1;queue~1;hash table|hash map|dictionary~1;tree|binary tree~1;graph~2;heap~2;binary search tree|bst~2;set~2;trie~3;deque~3;priority queue~3;matrix~3;tuple~3;circular buffer|ring buffer~3;b tree~4;red black tree~4;avl tree~4;bloom filter~4;skip list~5;segment tree~5;fenwick tree~5;union find|disjoint set~5'],
+['Computing',1,'Name a sorting algorithm.','bubble sort|bubble~1;merge sort|mergesort|merge~1;quicksort|quick sort|quick~1;insertion sort|insertion~1;selection sort|selection~2;heapsort|heap sort|heap~2;radix sort|radix~3;counting sort|counting~3;bucket sort|bucket~3;bogosort|bogo~3;shell sort|shell~4;timsort|tim sort~4;cocktail shaker sort|cocktail~5;gnome sort~5;comb sort~5;introsort~5;cycle sort~5;pancake sort~5'],
+['Computing',2,'Name a component of a CPU.','alu|arithmetic logic unit~1;control unit~1;registers~1;cores~2;cache~2;program counter~2;clock~2;l1 cache|l2 cache|l3 cache~3;instruction decoder|decoder~3;fpu|floating point unit~3;branch predictor~3;pipeline~3;accumulator~3;instruction register~3;mmu|memory management unit~4;tlb~4;bus interface~4'],
+['Computing',1,'Name a type of computer memory or storage.','ram~1;rom~1;ssd~1;hard drive|hdd~1;flash drive|usb drive~1;sd card~2;cache~2;dram~2;flash memory|nand~2;cd|dvd|blu ray|optical disc~2;sram~3;eeprom~3;registers~3;vram~3;nvme~3;tape~3;floppy disk|floppy~3;eprom~4;mram~5;optane|3d xpoint~5;fram~5'],
+['Computing',2,'Name a networking protocol.','http~1;https~1;tcp~1;ip~1;udp~2;dns~2;ftp~2;ssh~2;dhcp~3;smtp~3;arp~3;icmp~3;tls|ssl~3;websocket~3;telnet~3;imap~4;pop3~4;bgp~4;ospf~4;mqtt~4;snmp~4;ntp~4;quic~4;rip~5;sip~5'],
+['Computing',2,'Name a communication bus or interface used in embedded systems.','i2c~1;spi~1;uart|serial~1;usb~1;can bus|can~2;ethernet~2;gpio~2;pcie~3;jtag~3;rs485~3;rs232~3;swd~4;i2s~4;lin bus|lin~4;one wire|1 wire~4;modbus~4;ethercat~5;sdio~5;mipi~5'],
+['Computing',1,'Name a programming concept.','variable~1;function~1;loop~1;recursion~1;class~1;object oriented|oop~1;if statement|conditional~1;array~2;pointer~2;inheritance~2;polymorphism~2;encapsulation~2;abstraction~2;procedural~2;interface~3;lambda~3;concurrency~3;multithreading~3;exception handling~3;closure~4;generics~4;garbage collection~4;event driven~4;declarative~4'],
+['Computing',2,'Name a digital logic circuit.','flip flop~1;multiplexer|mux~1;adder~1;half adder|full adder~2;decoder~2;encoder~2;register~2;counter~2;latch~2;demultiplexer|demux~3;comparator~3;shift register~3;alu~3;finite state machine|fsm~3;ripple carry adder~4;carry lookahead adder~4;priority encoder~4;barrel shifter~5'],
+['Computing',3,'Name a tool or problem in concurrent programming.','mutex~1;deadlock~1;race condition~1;thread~1;lock~1;semaphore~2;critical section~2;atomic operation|atomic~3;starvation~3;thread pool~3;livelock~4;priority inversion~4;spinlock~4;monitor~4;condition variable~4;barrier~4;memory barrier|fence~5;compare and swap~5;futex~5'],
+['Computing',3,'Name a technique a CPU uses to run faster.','pipelining~1;caching~1;more cores|multicore~1;higher clock speed|overclocking~1;branch prediction~2;out of order execution~2;hyperthreading|smt~2;turbo boost~2;superscalar~3;simd|vector instructions~3;speculative execution~3;prefetching~3;register renaming~4;instruction level parallelism~4;loop unrolling~4'],
+['Computing',1,'Name a developer tool or software engineering tool.','git~1;github~1;vs code|visual studio code~1;gitlab~2;docker~2;terminal|command line~2;compiler|gcc~2;visual studio~2;debugger|gdb~3;make|cmake~3;npm~3;jira~3;vim~3;svn~4;bitbucket~4;jenkins~4;kubernetes~4;emacs~4;mercurial~5'],
+['Computing',2,'Name a number system or data encoding.','binary~1;hexadecimal|hex~1;decimal~1;ascii~1;octal~2;unicode|utf 8~2;twos complement~2;floating point|ieee 754~3;base64~3;bcd|binary coded decimal~4;gray code~4;ones complement~4;fixed point~4;sign magnitude~5;hamming code~5;manchester encoding~5'],
+['Computing',2,'Name a type of cyberattack or security threat.','virus~1;phishing~1;malware~1;ransomware~1;ddos~2;trojan~2;worm~2;sql injection~2;spyware~2;brute force~2;man in the middle~3;keylogger~3;zero day~3;buffer overflow~3;cross site scripting|xss~3;social engineering~3;spoofing~3;rootkit~4;side channel~5;rowhammer~5']
+];
+
+const BANK4=[
+['Aerospace',1,'Name a type of aircraft.','airplane|plane~1;helicopter~1;jet~1;drone|uav~1;glider~2;blimp|airship~2;hot air balloon|balloon~2;biplane~2;fighter jet|fighter~2;airliner~2;cargo plane~2;seaplane|floatplane~3;bomber~3;tiltrotor|osprey~3;space shuttle|spaceplane~3;gyrocopter|autogyro~4;ultralight~4;evtol~4;flying wing~4'],
+['Aerospace',1,'Name an instrument in an airplane cockpit.','altimeter~1;airspeed indicator~1;attitude indicator|artificial horizon~2;heading indicator|compass~2;fuel gauge~2;gps~2;vertical speed indicator|vsi~3;turn coordinator~3;radar~3;tachometer|engine gauges~3;stall warning~3;hsi~4;primary flight display|pfd~4;tcas~4;transponder~4;vor~5;ils~5'],
+['Aerospace',2,'Name a type of aircraft engine or propulsion system.','turbofan~1;turbojet~1;piston engine|propeller~1;turboprop~2;rocket~2;electric motor~2;turboshaft~3;ramjet~3;scramjet~3;pulsejet~4;radial engine|rotary engine~4;hybrid electric~4;ion thruster~4;open rotor|propfan~5'],
+['Aerospace',2,'Name a term from aircraft stability or flight dynamics.','stall~1;pitch|roll|yaw~1;center of gravity|cg~1;center of pressure~2;dihedral~2;trim~2;spin~2;static stability~2;dynamic stability~3;dutch roll~3;adverse yaw~3;phugoid~4;short period~4;spiral mode|spiral divergence~4;neutral point~4;static margin~4;washout~4'],
+['Aerospace',3,'Name a term from orbital mechanics.','orbit~1;low earth orbit|leo~1;apogee|perigee~2;apoapsis|periapsis~2;eccentricity~2;inclination~2;delta v~2;escape velocity~2;geostationary|geo~2;orbital period~2;hohmann transfer~3;semi major axis~3;keplers laws~3;gravity assist|slingshot~3;lagrange point~3;true anomaly~4;sun synchronous~4;vis viva~4;argument of periapsis~5;raan|ascending node~5;molniya~5'],
+['Aerospace',2,'Name a material used to build aircraft or spacecraft.','aluminum~1;titanium~1;carbon fiber~1;composites~2;steel~2;fiberglass~2;kevlar~3;inconel|nickel superalloy~3;honeycomb~3;ceramic tiles|thermal protection tiles~3;wood|balsa|spruce~3;aluminum lithium~4;magnesium~4;reinforced carbon carbon~4;fabric~4;beryllium~5;pica~5'],
+['Aerospace',3,'Name something that happens to a spacecraft during reentry.','heating~1;plasma~2;communications blackout|blackout~2;ablation~2;deceleration|g forces~2;shock wave~2;drag~2;parachute deployment~3;heat shield erosion~3;skip reentry~4'],
+['Aerospace',1,'Name a space agency or launch company.','nasa~1;spacex~1;esa~2;blue origin~2;roscosmos~3;isro~3;jaxa~3;cnsa~3;rocket lab~3;ula|united launch alliance~3;boeing~3;virgin galactic~3;northrop grumman~4;arianespace~4;firefly~4;relativity space~5'],
+['Aerospace',2,'Name a force or moment acting on an aircraft in flight.','lift~1;drag~1;thrust~1;weight|gravity~1;pitching moment~3;yawing moment~3;rolling moment~3;torque~3;side force~4;centripetal force~4'],
+['Biomedical',1,'Name a medical device.','pacemaker~1;stethoscope~1;mri machine|mri~1;thermometer~1;syringe~1;x ray machine~1;defibrillator|aed~2;insulin pump~2;ventilator~2;catheter~2;stent~2;hearing aid~2;prosthetic|prosthesis~2;blood pressure cuff~2;wheelchair~2;ultrasound~2;pulse oximeter~2;ecg|ekg~2;glucose meter~2;dialysis machine~3;ct scanner~3;cochlear implant~3;infusion pump~3;heart lung machine~4;artificial heart~4'],
+['Biomedical',1,'Name a medical imaging method.','x ray~1;mri~1;ct scan~1;ultrasound~1;pet scan~2;fluoroscopy~3;mammography~3;endoscopy~3;angiography~3;fmri~3;spect~4;dexa~4;thermography~4;optical coherence tomography|oct~5;elastography~5'],
+['Biomedical',1,'Name a material used in medical implants.','titanium~1;stainless steel~1;ceramic~2;polyethylene|uhmwpe~2;silicone~2;cobalt chrome~3;nitinol~3;peek~4;hydroxyapatite~4;platinum~4;bone cement|pmma~4;zirconia~4;collagen~4;bioglass~5;tantalum~5'],
+['Biomedical',1,'Name something a medical sensor can measure on the body.','heart rate|pulse~1;blood pressure~1;temperature~1;blood oxygen|spo2~1;ecg|ekg~2;respiratory rate|breathing~2;blood glucose~2;weight~2;steps~2;eeg|brain activity~3;emg|muscle activity~3;sleep~3;cardiac output~4;heart rate variability|hrv~4'],
+['Biomedical',2,'Name a body part that can be replaced or assisted by an artificial device.','heart~1;hip~1;knee~1;limb|leg|arm|hand~1;kidney~2;heart valve~2;lens|eye lens~2;teeth~2;ear~2;skin~3;cornea~3;shoulder~3;blood vessel~3;bladder~4;pancreas~4'],
+['Biomedical',2,'Name a property a biomaterial needs to have.','biocompatibility~1;strength~1;corrosion resistance~2;non toxic~2;wear resistance~3;fatigue resistance~3;biodegradability~3;sterilizable~3;stiffness matching~4;osseointegration~4;hemocompatibility~5'],
+['Biomedical',3,'Name a biomechanics concept or measurement.','gait~2;range of motion~2;muscle force~2;kinematics~2;joint torque~3;ground reaction force~3;center of mass~3;bone density~3;kinetics~3;stress shielding~4;viscoelasticity~4;inverse dynamics~5'],
+['Biomedical',1,'Name a way to sterilize medical equipment.','autoclave~1;alcohol~1;steam~2;uv light~2;bleach~2;ethylene oxide~3;gamma radiation~3;hydrogen peroxide~3;dry heat~3;electron beam~4;filtration~4'],
+['Biomedical',3,'Name a regulatory term for medical devices.','fda approval~1;clinical trial~1;class i|class ii|class iii~2;510k~3;pma|premarket approval~3;ce mark~3;iso 13485~4;design controls~4;de novo~4;iso 10993|biocompatibility testing~4;iso 14971|risk management~5'],
+['Chemical',1,'Name a common industrial chemical.','sulfuric acid~1;ammonia~1;chlorine~1;hydrochloric acid~1;ethanol~1;sodium hydroxide|lye~2;ethylene~2;methanol~2;nitric acid~2;hydrogen peroxide~2;acetone~2;sodium chloride~2;nitrogen~2;benzene~3;propylene~3'],
+['Chemical',1,'Name a piece of equipment in a chemical plant.','reactor~1;distillation column~1;heat exchanger~1;pump~1;tank~1;valve~1;compressor~2;boiler~2;cooling tower~2;separator~2;filter~2;condenser~2;mixer~2;evaporator~3;crystallizer~3;dryer~3;scrubber~3;flare~3;cyclone~3;centrifuge~3'],
+['Chemical',2,'Name a catalyst or type of catalysis.','enzyme~1;catalytic converter~2;platinum~2;zeolite~3;homogeneous~3;heterogeneous~3;nickel~3;palladium~3;iron~3;acid catalyst~3;photocatalyst~4;ziegler natta~5']
+];
+const DISC={mech:['Mechanical',['Mechanical design','Mechanical','Machinery','Vehicle dynamics','Automotive','Shop','Mechanics','Manufacturing','Design','Materials','Thermal','Units'],['Fluids','Quality','Robotics']],
+ civil:['Civil',['Civil','Structures','Buildings','Construction','Transport','Urban planning'],['Materials','Fluids','Safety']],
+ elec:['Electrical',['Electrical','Energy','Controls','Instrumentation'],['Robotics','Units']],
+ comp:['Computer',['Computing','Software'],['Robotics','Controls'],/logic gate|microcontroller|printed circuit|wireless|connector|smartphone|multimeter/i],
+ swe:['Software',['SWE','Software','Game dev','Mobile dev'],['Computing']],
+ aero:['Aerospace',['Aerospace'],['Fluids','Thermal','Materials']],
+ chem:['Chemical',['Chemical','Fluids','Thermal'],['Materials','Energy','Safety']]};
+const inCore=(p,d)=>DISC[d][1].includes(p.cat)||(DISC[d][3]&&DISC[d][3].test(p.q));
+const discPool=d=>{const E=P.filter(p=>p.sub==='eng');const core=E.filter(p=>inCore(p,d));return core.length>=14?core:core.concat(E.filter(p=>!inCore(p,d)&&DISC[d][2].includes(p.cat)))};
+
+const BANK5=[
+['Assessment',1,'Name a vital sign.','pulse|heart rate|hr~1;blood pressure|bp~1;respiratory rate|respirations|breathing rate|rr~1;temperature|temp~1;oxygen saturation|spo2|pulse ox~2;skin signs|skin color~3;pupils~3;blood glucose|blood sugar~3;level of consciousness|mental status~3;capillary refill~3;pain~4;end tidal co2|etco2|capnography~4'],
+['Medications',1,'Name a medication an EMT can give or help a patient take.','oxygen~1;aspirin~1;oral glucose|glucose~1;epinephrine|epipen|epi~1;naloxone|narcan~1;nitroglycerin|nitro~2;albuterol|inhaler|metered dose inhaler~2;activated charcoal~3;ipratropium|atrovent|duoneb~4'],
+['Equipment',1,'Name a piece of equipment on an ambulance.','stretcher|cot|gurney~1;aed|defibrillator~1;oxygen tank|oxygen~1;blood pressure cuff~1;stethoscope~1;bag valve mask|bvm~2;backboard|long spine board~2;cervical collar|c collar~2;suction~2;splint~2;tourniquet~2;pulse oximeter~2;trauma shears~3;oropharyngeal airway|opa~3;nasopharyngeal airway|npa~3;nasal cannula~3;non rebreather|nrb~3;stair chair~3;cardiac monitor~3;glucometer~3;radio~3;penlight~3;ked|kendrick extrication device~4;traction splint~4;burn sheet~4;ob kit|obstetrics kit~4;scoop stretcher~4;vacuum splint~4'],
+['Medical',2,'Name a type of shock.','hypovolemic~1;cardiogenic~1;anaphylactic~1;septic~2;neurogenic~2;hemorrhagic~2;obstructive~3;distributive~3;psychogenic~4;respiratory~5'],
+['Medical',1,'Name a sign of a stroke.','facial droop|face drooping~1;arm weakness|arm drift~1;slurred speech|speech difficulty~1;confusion~2;vision loss|blurred vision~2;loss of balance~2;severe headache~2;numbness~2;one sided weakness|hemiparesis~3;dizziness~3;trouble walking~3;aphasia~4'],
+['Anatomy',1,'Name a bone in the human body.','femur~1;skull|cranium~1;rib~1;tibia~1;humerus~1;radius~2;ulna~2;fibula~2;pelvis~2;clavicle|collarbone~2;scapula|shoulder blade~2;sternum~2;patella|kneecap~2;vertebra|vertebrae~2;mandible|jaw~2;sacrum~3;coccyx|tailbone~3;carpals~3;metacarpals~3;tarsals~3;metatarsals~3;phalanges~3;maxilla~3;calcaneus~4;talus~4;hyoid~4;stapes~4;scaphoid~5'],
+['Assessment',2,'Name part of the SAMPLE history.','signs and symptoms|signs|symptoms~1;allergies~1;medications~1;past medical history|pertinent past history~2;last oral intake|last meal~2;events leading up|events~2'],
+['Assessment',2,'Name part of OPQRST pain assessment.','onset~1;severity~1;time~1;provocation|palliation~2;quality~2;region|radiation~2'],
+['Airway',1,'Name a way to open or manage a patient\'s airway.','head tilt chin lift~1;jaw thrust~1;suction~2;opa|oral airway~2;npa|nasal airway~2;bvm|bag valve mask~2;recovery position~2;abdominal thrusts|heimlich~2;back blows~3;finger sweep~3;intubation|endotracheal tube~3;supraglottic airway|king airway|igel~4;cricothyrotomy~5'],
+['Medical',2,'Name a cause of altered mental status.','hypoglycemia|low blood sugar~1;stroke~1;head injury|tbi~1;overdose|drugs~1;alcohol~1;seizure~2;hypoxia~2;sepsis|infection~2;diabetes~2;trauma~2;poisoning~2;shock~3;psychiatric~3;hypothermia|hyperthermia~3;dehydration~3;uremia~4'],
+['Trauma',1,'Name a type of burn by cause.','thermal~1;chemical~1;electrical~1;radiation~2;sunburn~2;scald~2;friction~3;inhalation~3'],
+['Cardiac',2,'Name a cardiac rhythm.','normal sinus rhythm~1;ventricular fibrillation|v fib~1;ventricular tachycardia|v tach~1;asystole~1;atrial fibrillation|a fib~2;sinus tachycardia~2;sinus bradycardia~2;pea|pulseless electrical activity~3;atrial flutter~3;svt~3;heart block~3;torsades~4;pvc~4;junctional~5'],
+['Operations',1,'Name a piece of PPE.','gloves~1;mask~1;gown~2;face shield~2;goggles|eye protection~2;n95~2;helmet~3;reflective vest~3;boots~3'],
+['Medical',2,'Name a sign of shock.','pale skin|pale~1;cool clammy skin|clammy~1;rapid pulse|tachycardia~1;low blood pressure|hypotension~2;rapid breathing~2;anxiety|restlessness~2;altered mental status|confusion~2;thirst~3;delayed capillary refill~3;weak pulse~3;cyanosis~3;nausea~4'],
+['Trauma',2,'Name a type of fracture.','open|compound~1;closed~1;greenstick~2;comminuted~2;spiral~2;stress~2;hairline~2;transverse~3;oblique~3;compression~3;displaced~3;avulsion~4;impacted~4;pathologic~5'],
+['Anatomy',1,'Name an organ in the abdomen.','liver~1;stomach~1;intestines|small intestine|large intestine~1;kidney~1;spleen~2;pancreas~2;gallbladder~2;appendix~2;bladder~2;colon~2;adrenal glands~4;duodenum~4'],
+['Medical',2,'Name a respiratory emergency or condition.','asthma~1;copd~1;pneumonia~1;choking|airway obstruction~2;pulmonary embolism~2;pneumothorax|collapsed lung~2;anaphylaxis~2;croup~3;bronchitis~3;emphysema~3;pulmonary edema~3;hyperventilation~3;epiglottitis~4'],
+['Operations',2,'Name a START triage category or something it checks.','immediate|red~1;delayed|yellow~1;minor|green|walking wounded~1;deceased|expectant|black~2;respirations~2;perfusion|capillary refill|radial pulse~3;mental status~3'],
+['Cardiac',2,'Name a sign of a heart attack.','chest pain~1;shortness of breath~1;sweating|diaphoresis~2;arm pain|jaw pain~2;nausea~2;dizziness~3;fatigue~3;anxiety~3;indigestion~4;back pain~4'],
+['Operations',3,'Name a medical abbreviation EMTs use.','cpr~1;aed~1;bp~1;pt~1;hr~1;rr~2;loc~2;sob~2;mi~2;gcs~3;cva~3;copd~3;chf~3;hx~3;dx~3;tx~3;bgl~3;mvc~3;dnr~3;prn~4;npo~4;nkda~4'],
+['Environmental',1,'Name an environmental emergency.','heat stroke~1;hypothermia~1;frostbite~1;heat exhaustion~1;drowning~2;lightning strike~2;snake bite~2;bee sting~2;dehydration~2;altitude sickness~3;carbon monoxide poisoning~3;heat cramps~3;decompression sickness|the bends~4'],
+['Medical',2,'Name a diabetic emergency or a sign of one.','hypoglycemia~1;hyperglycemia~1;dka|diabetic ketoacidosis~2;confusion~2;fruity breath~3;sweating~3;excessive thirst~3;frequent urination~3;insulin shock~3;seizure~4;kussmaul respirations~4'],
+['Anatomy',3,'Name a cranial nerve.','olfactory~2;optic~2;facial~2;vagus~2;oculomotor~3;trigeminal~3;vestibulocochlear|auditory~3;trochlear~4;abducens~4;glossopharyngeal~4;accessory~4;hypoglossal~4'],
+['Cardiac',1,'Name a part of the heart.','atrium~1;ventricle~1;aorta~1;valve~1;septum~2;mitral valve~2;tricuspid valve~2;coronary arteries~2;vena cava~2;pulmonary artery~2;pulmonary valve~3;aortic valve~3;sa node~3;av node~3;pericardium~3;myocardium~3'],
+['Medications',2,'Name a medication patients commonly take at home.','metformin~1;insulin~1;aspirin~1;ibuprofen~1;acetaminophen|tylenol~1;lisinopril~1;atorvastatin|lipitor~2;warfarin|coumadin~2;metoprolol~2;albuterol~2;levothyroxine~2;amlodipine~2;apixaban|eliquis~3;prednisone~3;furosemide|lasix~3;nitroglycerin~3;gabapentin~3;sertraline|zoloft~3;omeprazole~3;losartan~3;hydrochlorothiazide~3;clopidogrel|plavix~4;rivaroxaban|xarelto~4'],
+['Cardiac',1,'Name a step or part of CPR.','chest compressions~1;rescue breaths~1;call 911~1;aed~1;check responsiveness~2;open airway~2;check pulse~2;hand placement~3;full chest recoil|recoil~4;compression depth~4;switch compressors~4'],
+['Trauma',1,'Name a type of wound.','laceration~1;abrasion~1;puncture~1;contusion|bruise~1;avulsion~2;amputation~2;incision~2;gunshot wound~2;bite~2;crush injury~3;evisceration~3;impaled object~3'],
+['Trauma',2,'Name a way to control bleeding.','direct pressure~1;tourniquet~1;pressure dressing~2;wound packing~2;elevation~2;hemostatic gauze|quikclot~3;pressure points~4;splinting~4'],
+['Anatomy',3,'Name a muscle in the human body.','biceps~1;triceps~1;quadriceps~1;hamstrings~1;deltoid~2;pectoralis~2;gluteus maximus|glutes~2;gastrocnemius|calf~2;rectus abdominis|abs~2;diaphragm~2;trapezius~3;latissimus dorsi|lats~3;obliques~3;myocardium~3;sternocleidomastoid~4;soleus~4;intercostals~4'],
+['Anatomy',1,'Name a body system.','cardiovascular|circulatory~1;respiratory~1;nervous~1;digestive|gastrointestinal~1;skeletal~1;muscular~1;endocrine~2;immune|lymphatic~2;urinary|renal~2;reproductive~2;integumentary|skin~3;musculoskeletal~3'],
+['Anatomy',2,'Name an anatomical direction or position term.','anterior~1;posterior~1;superior~1;inferior~1;medial~1;lateral~1;proximal~2;distal~2;prone~2;supine~2;superficial~3;deep~3;ventral~3;dorsal~3;midline~3;bilateral~3;fowlers~3;trendelenburg~4;palmar~4;plantar~4'],
+['Trauma',2,'Name a sign of a head or spinal injury.','headache~1;confusion~1;loss of consciousness~1;vomiting~2;unequal pupils~2;numbness|tingling~2;paralysis~2;neck pain~2;battle sign~3;raccoon eyes~3;clear fluid from ears or nose|csf leak~3;seizure~3;cushings triad~5'],
+['Operations',2,'Name something documented in a patient care report.','chief complaint~1;vital signs~1;demographics|patient name~2;medications~2;allergies~2;narrative~2;treatment~2;times~2;history~2;assessment~2;mechanism of injury~3;signature~3;refusal~3;destination~3'],
+['Medical',3,'Name a cause of seizures.','epilepsy~1;fever|febrile~1;head injury~2;hypoglycemia|low blood sugar~2;stroke~2;alcohol withdrawal~2;overdose|drugs~2;brain tumor~3;meningitis|infection~3;hypoxia~3;eclampsia~4;electrolyte imbalance~4'],
+['Assessment',1,'Name a level of the AVPU scale.','alert~1;verbal~1;painful|pain~1;unresponsive~1'],
+['Assessment',2,'Name part of the Glasgow Coma Scale.','eye opening|eyes~1;verbal response|verbal~1;motor response|motor~1;spontaneous~3;to pain~3;localizes pain~4;withdraws~4;flexion|decorticate~4;extension|decerebrate~4;oriented~3;confused~3;inappropriate words~4;incomprehensible sounds~4;obeys commands~3']
+];
+
+const BANK6=[
+['Medical',1,'Name a sign of anaphylaxis.','hives~1;swelling|angioedema~1;difficulty breathing|wheezing~1;itching~2;low blood pressure|hypotension~2;throat tightness~2;flushing~3;nausea|vomiting~3;stridor~3;rapid pulse~3;sense of doom~4','med'],
+['Medical',2,'Name a common overdose or poisoning.','opioids|heroin|fentanyl~1;alcohol~1;carbon monoxide~2;acetaminophen|tylenol~2;cocaine~2;methamphetamine|meth~2;household chemicals|bleach~2;benzodiazepines~3;antifreeze|ethylene glycol~3;aspirin~3;tricyclic antidepressants~4;organophosphates~4;cyanide~4','med'],
+['Medical',1,'Name a sign of an opioid overdose.','pinpoint pupils~1;slow breathing|respiratory depression~1;unresponsive~1;blue lips|cyanosis~2;snoring|gurgling~3;pale skin~3;slow pulse~3','med'],
+['OB',2,'Name a childbirth or labor term.','contractions~1;umbilical cord~1;crowning~1;water breaking|rupture of membranes~2;dilation~2;placenta~2;apgar~3;breech~3;nuchal cord~4;prolapsed cord~4;meconium~4;bloody show~4;postpartum hemorrhage~4','med'],
+['OB',2,'Name part of the APGAR score.','appearance|color~1;pulse|heart rate~1;respiration|breathing~1;grimace|reflex irritability~2;activity|muscle tone~2','med'],
+['Anatomy',1,'Name a joint in the human body.','knee~1;elbow~1;shoulder~1;hip~1;ankle~1;wrist~1;knuckle~2;jaw|tmj~3;vertebral joints|spine~3;sacroiliac~4;acromioclavicular|ac joint~4','med'],
+['Operations',2,'Name a patient lifting or moving technique.','log roll~1;power lift~1;draw sheet~2;clothes drag|emergency drag~2;fireman carry~2;direct ground lift~3;extremity lift~3;rapid extrication~3;blanket drag~3;stair chair~3;scoop stretcher~4','med'],
+['Operations',1,'Name something you check during scene size-up.','scene safety~1;hazards~1;ppe|bsi|standard precautions~2;number of patients~2;mechanism of injury~2;nature of illness~2;additional resources~3','med'],
+['Anatomy',2,'Name a blood vessel.','aorta~1;vena cava~1;carotid artery|carotid~1;femoral artery~1;jugular vein|jugular~2;radial artery~2;brachial artery~2;coronary artery~2;capillary~2;pulmonary artery~3;subclavian~3;iliac~4;popliteal~4;dorsalis pedis~5','med'],
+['Assessment',1,'Name a place on the body to check a pulse.','radial~1;carotid~1;brachial~2;femoral~2;pedal|dorsalis pedis~3;popliteal~3;posterior tibial~4;temporal~4;apical~4','med'],
+['Anatomy',1,'Name a part of the respiratory system.','lungs~1;trachea|windpipe~1;nose~1;mouth~1;bronchi~2;alveoli~2;diaphragm~2;larynx~2;pharynx~2;epiglottis~2;bronchioles~3;pleura~3;nasopharynx~4;carina~5','med'],
+['Cardiac',2,'Name a cause of chest pain.','heart attack~1;angina~2;pulmonary embolism~2;anxiety~2;heartburn|gerd~2;pneumothorax~3;aortic dissection~3;pneumonia~3;rib fracture~3;muscle strain~3;pericarditis~4','med'],
+['Anatomy',2,'Name a hormone.','insulin~1;adrenaline|epinephrine~1;testosterone~1;estrogen~1;cortisol~2;thyroid hormone|thyroxine~2;growth hormone~2;melatonin~2;progesterone~2;oxytocin~2;dopamine~2;serotonin~2;glucagon~3;aldosterone~4;antidiuretic hormone|adh|vasopressin~4;prolactin~4;parathyroid hormone|pth~4;erythropoietin|epo~4;leptin~4;calcitonin~5;ghrelin~5;renin~5;somatostatin~5','med'],
+['Medical',2,'Name a pediatric emergency.','choking~1;febrile seizure~2;croup~2;dehydration~2;asthma~2;poisoning~2;drowning~2;sids~3;epiglottitis~4','med'],
+['Airway',1,'Name an oxygen delivery device.','nasal cannula~1;non rebreather~1;bag valve mask|bvm~2;simple face mask~2;cpap~3;blow by~3;venturi mask~4;partial rebreather~4','med'],
+['Environmental',1,'Name a sign of hypothermia.','shivering~1;pale cold skin|cold skin~1;confusion~2;slurred speech~2;drowsiness~2;slow pulse~3;slow breathing~3;loss of coordination~3;paradoxical undressing~5','med'],
+['Environmental',1,'Name a sign of heat stroke.','hot skin~1;confusion~1;high body temperature~1;rapid pulse~2;headache~2;dry skin|no sweating~2;unconscious~2;seizure~3;nausea~3','med'],
+['Anatomy',1,'Name a component of blood.','red blood cells~1;white blood cells~1;platelets~1;plasma~1;hemoglobin~2','med'],
+['Medications',1,'Name a route of medication administration.','oral~1;intravenous|iv~1;intramuscular|im~2;subcutaneous~2;sublingual~2;inhaled~2;intranasal~2;topical~2;rectal~3;intraosseous|io~3;transdermal~3;buccal~4','med'],
+['Medications',1,'Name one of the rights of medication administration.','right patient~1;right medication|right drug~1;right dose~1;right route~1;right time~1;right documentation~3','med'],
+['Operations',2,'Name a mass casualty or hazmat term.','triage~1;staging~2;incident command~2;decontamination~2;hot zone~3;warm zone~3;cold zone~3;treatment area~3;placard~4;emergency response guidebook|erg~4','med'],
+['Anatomy',1,'Name a part of the nervous system.','brain~1;spinal cord~1;nerves~1;cerebrum~2;cerebellum~2;brainstem~2;neurons~2;medulla~3;meninges~3;autonomic~3;peripheral~3;hypothalamus~4','med'],
+['Airway',1,'Name a sign of respiratory distress.','shortness of breath~1;wheezing~1;rapid breathing~1;accessory muscle use~2;tripod position~2;cyanosis~2;nasal flaring~3;retractions~3;stridor~3;speaking in short sentences~3','med'],
+['Trauma',2,'Name a type of musculoskeletal injury.','sprain~1;strain~1;dislocation~1;fracture~1;torn ligament|acl tear~2;tendonitis~3;compartment syndrome~4','med'],
+['Medical',2,'Name a type of stroke or brain emergency.','ischemic stroke~1;hemorrhagic stroke~1;seizure~1;tia|mini stroke~2;concussion~2;subarachnoid hemorrhage~3;subdural hematoma~3;epidural hematoma~3;aneurysm~3','med'],
+['Electrical',2,'Name a law or theorem used in circuit analysis.','ohms law~1;kirchhoffs current law|kcl~1;kirchhoffs voltage law|kvl~1;thevenin~2;norton~2;superposition~2;mesh analysis~3;nodal analysis~3;maximum power transfer~3;faradays law~3;lenzs law~4;millman~5'],
+['Electrical',2,'Name a type of power electronics circuit.','rectifier~1;inverter~1;buck converter~2;boost converter~2;h bridge~2;voltage regulator|ldo~2;buck boost~3;flyback~3;charge pump~4;forward converter~4;sepic~5;cuk~5'],
+['Electrical',3,'Name a power quality problem.','outage|blackout~1;voltage sag|brownout~2;transients|spikes~2;harmonics~2;power factor~2;voltage swell~3;flicker~3;frequency deviation~4;phase imbalance~4'],
+['Electrical',1,'Name a unit used in electrical engineering.','volt~1;amp|ampere~1;ohm~1;watt~1;farad~2;hertz~2;henry~3;coulomb~3;joule~3;siemens~4;tesla~4;weber~4;volt amp|va~4;var~5'],
+['Electrical',2,'Name a semiconductor device.','diode~1;transistor~1;led~1;mosfet~2;bjt~2;solar cell~2;op amp~2;igbt~3;thyristor|scr~3;zener diode~3;photodiode~3;triac~4;jfet~4'],
+['Electrical',3,'Name a term from signal processing.','sampling~1;fourier transform|fft~1;filter~1;nyquist~2;aliasing~2;low pass~2;high pass~2;bandwidth~2;noise~2;convolution~3;quantization~3;z transform~4;decimation~4;windowing~4'],
+['Energy',2,'Name a part of the electrical grid.','power plant~1;transformer~1;substation~1;transmission line~1;distribution line~2;utility pole~2;circuit breaker~2;meter~2;insulator~3;switchgear~3;capacitor bank~4;recloser~5'],
+['Civil',2,'Name a soil type or soil test.','clay~1;sand~1;silt~1;gravel~1;loam~2;proctor test~3;sieve analysis~3;atterberg limits~4;standard penetration test|spt~4;cone penetration test|cpt~4;triaxial test~4'],
+['Civil',1,'Name a part of a road or highway.','lane~1;shoulder~1;asphalt~1;median~2;curb~2;guardrail~2;on ramp~2;base course~3;subgrade~3;rumble strip~3;culvert~3;interchange~3'],
+['Civil',3,'Name a part of a water or wastewater treatment plant.','filtration~1;chlorination|disinfection~1;screening~2;sedimentation tank~2;clarifier~2;aeration basin~3;flocculation~3;coagulation~3;uv disinfection~3;sludge~3;digester~4'],
+['Civil',1,'Name a famous engineering structure.','golden gate bridge~1;hoover dam~1;eiffel tower~1;burj khalifa~1;panama canal~2;brooklyn bridge~2;empire state building~2;great wall of china~2;sydney opera house~2;three gorges dam~3;channel tunnel|chunnel~3;international space station~3;millau viaduct~4'],
+['Structures',3,'Name a cause of bridge failure.','corrosion~1;overload~1;fatigue~2;earthquake~2;wind|resonance~2;design error~2;flood~2;scour~3;ship collision~3;fire~3'],
+['Chemical',3,'Name a term from chemical reaction engineering.','rate constant~2;activation energy~2;conversion~2;yield~2;equilibrium~2;selectivity~3;residence time~3;arrhenius~3;rate law~3;reaction order~3;space time~4;damkohler number~5'],
+['Chemical',2,'Name a type of distillation.','fractional~1;simple~1;vacuum~2;steam~2;batch~3;azeotropic~3;flash~3;extractive~4;reactive~4;short path~4;molecular~5'],
+['Thermal',3,'Name a thermodynamic property.','enthalpy~1;entropy~1;temperature~1;pressure~1;internal energy~2;gibbs free energy~2;specific volume~3;quality~3;helmholtz free energy~4;fugacity~4;chemical potential~4'],
+['Mechanical design',3,'Name a failure theory or fatigue criterion.','von mises|distortion energy~1;tresca|maximum shear stress~2;maximum normal stress|rankine~3;mohr coulomb~3;goodman~3;soderberg~4;gerber~4;miners rule~4;paris law~5'],
+['Mechanical',2,'Name a type of mechanism or linkage.','four bar~1;slider crank~1;cam and follower~2;rack and pinion~2;scotch yoke~3;geneva drive~3;ratchet and pawl~3;toggle clamp~3;watt linkage~4;peaucellier~5']
+];
+
+const BANK7=[
+['Civil',1,'Name a type of dam.','arch~1;gravity~1;embankment|earthfill~2;beaver dam~2;rockfill~3;buttress~3;arch gravity~4;cofferdam~4;check dam~4'],
+['Civil',1,'Name a building material.','concrete~1;steel~1;wood|lumber~1;brick~1;glass~1;stone~2;drywall|gypsum~2;asphalt~2;aluminum~2;cinder block|cmu~2;stucco~3;cross laminated timber|clt~4;adobe~4;rammed earth~5'],
+['Civil',2,'Name a type of retaining wall.','gravity~1;cantilever~2;sheet pile~2;gabion~3;anchored|tieback~3;mechanically stabilized earth|mse~3;soil nail~4;crib~4;counterfort~4;secant pile~5'],
+['Civil',2,'Name a surveying tool or term.','total station~1;gps~1;level~1;elevation~1;theodolite~2;benchmark~2;tripod~2;prism~3;transit~3;lidar~3;leveling rod|stadia rod~3;traverse~4;datum~4'],
+['Civil',2,'Name a traffic engineering device or term.','traffic signal|traffic light~1;stop sign~1;roundabout~1;crosswalk~2;speed bump~2;turn lane~2;yield sign~2;traffic count~3;peak hour~3;level of service~4;ramp meter~4'],
+['Structures',3,'Name a type of structural connection or joint.','bolted~1;welded~1;pinned~2;moment connection~2;shear connection~2;rigid~3;expansion joint~3;bearing~3;gusset plate~3;splice~4'],
+['Civil',1,'Name a tunneling method or machine.','tunnel boring machine|tbm~1;cut and cover~2;drill and blast~2;bored tunnel~2;immersed tube~3;natm|new austrian tunneling method~4;tunnel shield~4;pipe jacking~5'],
+['Civil',2,'Name a stormwater management feature.','storm drain~1;detention pond~2;retention pond~2;culvert~2;swale~3;rain garden~3;permeable pavement~3;catch basin~3;green roof~3;dry well~4'],
+['Civil',3,'Name a concrete defect or problem.','cracking~1;spalling~2;rebar corrosion~2;honeycombing~3;efflorescence~3;scaling~3;delamination~3;shrinkage~3;creep~4;alkali silica reaction|asr~5'],
+['Electrical',1,'Name a battery chemistry.','lithium ion~1;lead acid~1;alkaline~1;nickel metal hydride|nimh~2;nickel cadmium|nicd~2;lithium polymer|lipo~2;lithium iron phosphate|lifepo4~3;solid state~3;sodium ion~4;zinc air~4;flow battery~4'],
+['Electrical',1,'Name a household device that uses an electric motor.','fan~1;washing machine~1;refrigerator~1;blender~1;vacuum~1;garage door opener~2;dishwasher~2;air conditioner~2;hair dryer~2;clothes dryer~2;furnace blower~3;sump pump~3;electric toothbrush~3'],
+['Electrical',2,'Name a type of antenna.','dish|parabolic~1;dipole~1;monopole~2;yagi~2;whip~2;patch~3;loop~3;horn~3;helical~4;phased array~4'],
+['Electrical',1,'Name a piece of electronics lab bench equipment.','oscilloscope~1;multimeter~1;power supply~1;soldering iron~1;function generator~2;breadboard~2;logic analyzer~3;spectrum analyzer~3;lcr meter~4'],
+['Electrical',3,'Name a term from electromagnetics.','electric field~1;magnetic field~1;flux~2;inductance~2;wavelength~2;permeability~3;permittivity~3;maxwells equations~3;impedance~3;eddy currents~3;skin effect~4'],
+['Electrical',1,'Name a type of light source.','led~1;incandescent~1;fluorescent~1;halogen~2;laser~2;neon~2;oled~3;arc lamp~4;sodium vapor~4'],
+['Electrical',2,'Name a component of an electric vehicle.','battery~1;motor~1;inverter~2;onboard charger|charger~2;regenerative braking~2;charge port~2;battery management system|bms~3;dc dc converter~3;thermal management~3'],
+['Energy',2,'Name a part of a power plant.','turbine~1;generator~1;boiler~2;cooling tower~2;transformer~2;condenser~3;stack|chimney~3;exciter~4;governor~4'],
+['Computing',1,'Name a computer input or output device.','keyboard~1;mouse~1;monitor~1;printer~1;webcam~2;microphone~2;speakers~2;touchscreen~2;scanner~2;joystick~3;stylus~3'],
+['Computing',2,'Name a web or cloud technology.','html~1;css~1;javascript~1;aws~1;azure~2;google cloud~2;api~2;docker~2;database~2;kubernetes~3;react~3;node js~3;cdn~4'],
+['Computing',2,'Name a database or database term.','sql~1;table~1;query~1;mysql~2;postgresql~2;mongodb~2;primary key~2;index~3;join~3;nosql~3;sqlite~3;redis~4'],
+['Computing',2,'Name a machine learning term.','neural network~1;training~1;dataset~1;model~1;regression~2;classification~2;overfitting~2;gradient descent~3;loss function~3;transformer~3;backpropagation~3;epoch~4'],
+['Computing',1,'Name a file format.','pdf~1;jpg|jpeg~1;png~1;mp3~1;mp4~1;txt~1;docx~2;csv~2;zip~2;html~2;gif~2;json~3;stl~3'],
+['Computing',3,'Name a term from operating systems.','kernel~1;process~1;file system~1;thread~2;virtual memory~2;interrupt~2;driver|device driver~2;shell~2;bootloader|boot~2;memory management~2;scheduler~3;page fault~3;context switch~3;system call~3;deadlock~3;paging~3;swap space|swap~3;mutex~3;kernel mode|user mode~4;semaphore~4;fork~4;daemon~4;preemption~4;round robin~4;dma~4;inode~5;thrashing~5;zombie process~5;translation lookaside buffer|tlb~5'],
+['Computing',1,'Name a part commonly used in Arduino projects.','led~1;servo~1;ultrasonic sensor~1;button~1;breadboard~1;resistor~1;potentiometer~2;lcd~2;buzzer~2;temperature sensor|dht11~2;relay~3;photoresistor~3;stepper motor~3'],
+['Computing',3,'Name an algorithm or algorithm technique.','binary search~1;sorting~1;recursion~1;dynamic programming~2;greedy~2;divide and conquer~2;dijkstra~2;breadth first search|bfs~2;depth first search|dfs~2;a star~3;backtracking~3;hashing~3'],
+['Aerospace',1,'Name a famous aircraft.','wright flyer~1;boeing 747~1;concorde~1;sr 71~2;f 22~2;b 2~2;a380~2;p 51 mustang~3;spitfire~3;cessna 172~3;spirit of st louis~3'],
+['Aerospace',1,'Name a famous spacecraft or rocket.','saturn v|apollo 11~1;space shuttle~1;falcon 9~1;iss|space station~1;starship~2;voyager~2;hubble~2;sputnik~2;james webb~2;curiosity|perseverance~3;dragon~3;soyuz~3'],
+['Aerospace',2,'Name a phase of flight.','takeoff~1;climb~1;cruise~1;descent~1;landing~1;taxi~1;approach~2;go around~3;holding~4;rollout~4'],
+['Aerospace',2,'Name a part of an airplane wing.','spar~1;rib~1;aileron~1;flap~1;skin~2;leading edge~2;trailing edge~2;winglet~2;slat~2;fuel tank~3;stringer~3;spoiler~3'],
+['Aerospace',3,'Name a wing planform or airfoil type.','swept~1;delta~1;straight|rectangular~2;elliptical~2;tapered~2;forward swept~3;swing wing|variable sweep~3;flying wing~3;naca~3;supercritical~4'],
+['Aerospace',2,'Name a satellite subsystem.','solar panels|power~1;antenna|communications~1;thrusters|propulsion~2;thermal control~2;attitude control|adcs~2;payload~2;structure~3;command and data handling~3;reaction wheels~3;star tracker~4'],
+['Aerospace',3,'Name a rocket engine cycle or component.','combustion chamber~1;nozzle~1;turbopump~2;injector~2;gas generator~3;staged combustion~3;pressure fed~3;expander~4;regenerative cooling~4;full flow~5'],
+['Aerospace',1,'Name a unit or measure used in aviation.','knots~1;feet~1;mach~1;nautical miles~2;heading|degrees~2;flight level~3;pounds of thrust~3'],
+['Chemical',1,'Name an element on the periodic table.','hydrogen~1;oxygen~1;carbon~1;nitrogen~1;iron~1;gold~1;helium~1;silver~1;copper~1;sodium~2;chlorine~2;calcium~2;potassium~2;neon~2;uranium~2;lithium~2;mercury~2;silicon~2;sulfur~2;phosphorus~3;argon~3;magnesium~3;titanium~3;tungsten~3;bismuth~4;xenon~4;krypton~4;gallium~4;osmium~5;tellurium~5;hafnium~5'],
+['Chemical',1,'Name a type of chemical reaction.','combustion~1;synthesis~1;decomposition~1;single replacement~2;double replacement~2;redox|oxidation reduction~2;neutralization|acid base~2;precipitation~3;polymerization~3;hydrolysis~3;esterification~4'],
+['Chemical',2,'Name a separation technique used in a lab.','filtration~1;distillation~1;evaporation~1;centrifugation~2;chromatography~2;crystallization~2;decantation~3;extraction~3;magnetic separation~3;sublimation~4'],
+['Chemical',2,'Name a gas law or law of thermodynamics.','ideal gas law~1;boyles law~1;charles law~1;gay lussac~2;avogadro~2;first law of thermodynamics~2;second law of thermodynamics~2;daltons law~3;henrys law~3;third law of thermodynamics~3;raoults law~4'],
+['Chemical',2,'Name a product made from petroleum.','gasoline~1;diesel~1;jet fuel~2;kerosene~2;asphalt~2;plastic~2;propane~2;motor oil~2;wax~3;lpg~3;naphtha~4'],
+['Chemical',3,'Name a polymer science term.','monomer~1;polymerization~1;thermoplastic~2;thermoset~2;crosslinking~3;molecular weight~3;glass transition~3;copolymer~4;vulcanization~4'],
+['Chemical',1,'Name a piece of lab safety equipment.','goggles~1;gloves~1;lab coat~1;fume hood~2;eyewash station~2;fire extinguisher~2;safety shower~3;safety data sheet|sds~3'],
+['Fluids',3,'Name a fluid flow regime or term.','laminar~1;turbulent~1;transitional~2;boundary layer~2;viscosity~2;reynolds number~2;pressure drop~3;head loss~3;friction factor~3;moody diagram~4'],
+['Mechanical',1,'Name a type of engine.','gasoline~1;diesel~1;electric~1;jet~1;steam~2;two stroke~2;v8~2;rocket~2;rotary|wankel~3;stirling~3'],
+['Design',2,'Name a fit or tolerance term.','tolerance~1;clearance fit~2;interference fit~2;nominal size~2;transition fit~3;allowance~3;limits~3'],
+['Manufacturing',1,'Name a type of weld joint.','butt~1;lap~1;fillet~1;t joint~2;corner~2;edge~3;groove~3'],
+['Fluids',2,'Name a hydraulic system component.','pump~1;cylinder~1;valve~1;reservoir~1;hose~2;filter~2;hydraulic motor~2;pressure relief valve~2;accumulator~3'],
+['Machinery',3,'Name a vibration or dynamics term.','natural frequency~1;resonance~1;damping~1;amplitude~1;frequency~1;damping ratio~2;harmonic~2;stiffness~2;mode shape~3;forced vibration~3'],
+['Medical',1,'Name a sign of dehydration.','thirst~1;dry mouth~1;dark urine~1;dizziness~2;fatigue~2;headache~2;sunken eyes~3;rapid pulse~3;poor skin turgor~4','med'],
+['Medical',1,'Name a common allergy trigger.','peanuts~1;bee stings~1;pollen~1;shellfish~1;penicillin~2;latex~2;dairy~2;eggs~2;tree nuts~2;dust~2;pet dander~2','med'],
+['Medical',2,'Name a sign of sepsis.','fever~1;rapid heart rate~1;confusion~2;low blood pressure~2;rapid breathing~2;chills~2;clammy skin~3','med'],
+['Trauma',2,'Name a sign of internal bleeding.','bruising~1;abdominal pain~2;vomiting blood~2;blood in stool~2;shock~2;distended abdomen~3;dizziness~3','med'],
+['Medical',1,'Name a common chronic disease.','diabetes~1;high blood pressure|hypertension~1;asthma~1;heart disease~1;copd~2;arthritis~2;kidney disease~2;cancer~2;alzheimers~3;epilepsy~3','med'],
+['Anatomy',2,'Name a part of the eye.','pupil~1;iris~1;cornea~2;lens~2;retina~2;optic nerve~3;sclera~3;conjunctiva~4','med'],
+['Anatomy',3,'Name a layer of the skin.','epidermis~1;dermis~1;subcutaneous|hypodermis~2','med'],
+['Operations',1,'Name a type of medical professional.','doctor~1;nurse~1;paramedic~1;emt~1;surgeon~1;pharmacist~2;dentist~2;respiratory therapist~3;physician assistant~3;radiologist~3','med'],
+['Trauma',2,'Name a burn depth classification.','superficial|first degree~1;partial thickness|second degree~1;full thickness|third degree~1;fourth degree~3','med'],
+['Trauma',2,'Name a body region used in the rule of nines.','head~1;chest~1;back~1;arm~1;leg~1;groin|genitals~3','med'],
+['OB',2,'Name a complication or emergency during pregnancy.','miscarriage~1;premature labor|preterm labor~1;ectopic pregnancy~2;preeclampsia~2;gestational diabetes~2;high blood pressure|gestational hypertension~2;bleeding|vaginal bleeding~2;trauma~2;eclampsia~3;placenta previa~3;placental abruption~3;breech~3;prolapsed cord~3;postpartum hemorrhage~3;premature rupture of membranes|prom~4;hyperemesis gravidarum~4;supine hypotensive syndrome~4;hellp syndrome~5;uterine rupture~5','med'],
+['Medical',1,'Name a common symptom of the flu.','fever~1;cough~1;body aches~1;fatigue~1;sore throat~1;chills~2;headache~2;congestion~2','med'],
+['Operations',2,'Name a hazard at a car crash scene.','traffic~1;fire~1;leaking fuel~2;downed power lines~2;broken glass~2;airbags~3;unstable vehicle~3;hazmat~3','med'],
+['Trauma',1,'Name a sign of a broken bone.','pain~1;swelling~1;deformity~1;bruising~2;inability to move~2;crepitus~3;guarding~3','med'],
+['Medical',3,'Name a type or cause of headache.','migraine~1;tension~1;cluster~2;sinus~2;dehydration~2;stroke~3;meningitis~3;high blood pressure~3','med'],
+['Anatomy',1,'Name an organ in the chest.','heart~1;lungs~1;esophagus~2;trachea~2;aorta~2;thymus~3;diaphragm~3','med'],
+['Medical',2,'Name a cause of abdominal pain.','appendicitis~1;food poisoning~1;gallstones~2;kidney stones~2;ulcer~2;constipation~2;pancreatitis~3;bowel obstruction~3;ectopic pregnancy~3','med']
+];
+
+const BANK8=[
+['Transport',1,'Name a type of public transportation.','bus~1;subway|metro~1;light rail~1;train|commuter rail~1;streetcar|tram~2;ferry~2;monorail~3;bus rapid transit|brt~3;cable car|gondola~3;bike share~3;trolleybus~4;funicular~4;people mover~4;water taxi~4'],
+['Urban planning',1,'Name something you would find on a city street.','sidewalk~1;streetlight~1;crosswalk~1;fire hydrant~1;traffic light~1;bike lane~2;bus stop~2;parking meter~2;curb~2;bench~2;storm drain~2;manhole~2;street tree~3;bollard~3;curb ramp~3;bike rack~3;wayfinding sign~4;parklet~5'],
+['Urban planning',2,'Name an urban planning or zoning concept.','zoning~1;density~2;mixed use~2;walkability~2;urban sprawl|sprawl~2;gentrification~2;transit oriented development|tod~3;greenbelt~3;setback~3;infill~3;smart growth~3;floor area ratio|far~4;new urbanism~4;complete streets~4;15 minute city~4;form based code~5;urban growth boundary~5'],
+['Transport',2,'Name a type of intersection or interchange.','four way stop~1;roundabout~1;t intersection~1;signalized intersection~2;cloverleaf~2;diamond interchange~2;stack interchange~3;trumpet~4;jughandle~4;diverging diamond~4;single point urban interchange|spui~5;michigan left~5'],
+['Transport',3,'Name a transportation planning or traffic flow term.','congestion~1;traffic volume~1;peak hour~2;capacity~2;level of service~3;vehicle miles traveled|vmt~3;mode share|mode split~3;induced demand~3;trip generation~4;origin destination~4;headway~4;four step model~5'],
+['Transport',1,'Name a type of road.','highway~1;interstate|freeway~1;street~1;avenue~1;boulevard~2;expressway~2;toll road~2;cul de sac~2;alley~2;arterial~2;collector~3;local road~3;frontage road~3;parkway~3;woonerf~5'],
+['Transport',2,'Name a part of a railway system.','track~1;station~1;platform~1;rails~1;ties|sleepers~2;ballast~2;switch|turnout~2;signal~2;level crossing|crossing~2;catenary|overhead wire~3;third rail~3;interlocking~4;positive train control|ptc~5'],
+['Transport',2,'Name a way cities reduce traffic congestion.','public transit~1;carpool lanes|hov lanes~2;bike lanes~2;remote work~2;ride sharing~2;congestion pricing~3;signal timing~3;roundabouts~3;park and ride~3;road diet~4;ramp metering~4;parking pricing~4'],
+['Transport',1,'Name a piece of airport infrastructure.','runway~1;terminal~1;control tower~1;gate~1;taxiway~2;hangar~2;baggage claim~2;jet bridge~3;apron~3;fuel farm~4;ils~4;people mover~4'],
+['Urban planning',2,'Name a public utility a city provides.','water~1;sewer~1;electricity~1;natural gas~1;trash collection~2;internet~2;storm sewer~2;recycling~2;street lights~3;fiber~3;district heating~4']
+];
+
+const BANK9=[
+['Trauma',1,'Name a sign or symptom of a concussion.','headache~1;confusion~1;dizziness~1;nausea|vomiting~1;memory loss|amnesia~2;blurred vision~2;sensitivity to light~2;loss of consciousness~2;drowsiness|sleepiness~3;ringing in ears|tinnitus~3;slurred speech~3;irritability~3;balance problems~3;unequal pupils~4','med'],
+['Equipment',1,'Name something you would find in a first aid kit.','bandage|band aid~1;gauze~1;medical tape|tape~1;gloves~1;scissors~2;alcohol wipes|antiseptic wipes~2;tweezers~2;elastic bandage|ace wrap~2;cold pack|instant cold pack~2;triangular bandage~3;cpr mask|face shield~3;burn gel~3;thermometer~3;sam splint|splint~3;emergency blanket|space blanket~3;tourniquet~3;trauma pad~4;eye wash~4','med'],
+['Medical',2,'Name a cause of fainting (syncope).','dehydration~1;low blood sugar~1;blood loss~2;standing up quickly|orthostatic hypotension~2;heat~2;heart arrhythmia~2;vasovagal|seeing blood~2;anxiety~2;pregnancy~3;medications~3;anemia~3','med'],
+['Operations',1,'Name an infectious disease EMTs protect themselves against.','covid~1;flu|influenza~1;tuberculosis|tb~1;hiv~1;hepatitis b~2;hepatitis c~2;mrsa~2;measles~2;meningitis~3;chickenpox~3;whooping cough|pertussis~3;ebola~3','med'],
+['Anatomy',1,'Name a part of the digestive system.','stomach~1;esophagus~1;small intestine~1;large intestine|colon~1;mouth~1;liver~2;pancreas~2;gallbladder~2;rectum~2;appendix~3;duodenum~3;jejunum~4;ileum~4;cecum~5','med'],
+['Medical',1,'Name a sign that someone is having a seizure.','convulsions|shaking~1;loss of consciousness~1;jerking~2;staring~2;confusion~2;drooling~3;incontinence~3;tongue biting~3;aura~4;postictal state~4','med'],
+['Operations',3,'Name something included in a radio report to the hospital.','chief complaint~1;vital signs~1;age~1;sex|gender~2;eta~2;treatment given~2;mental status~3;history~3;mechanism of injury~3;unit number~3','med'],
+['Anatomy',2,'Name a part of the brain.','cerebrum~1;cerebellum~1;brainstem~1;frontal lobe~2;temporal lobe~2;occipital lobe~2;parietal lobe~2;hypothalamus~3;thalamus~3;medulla~3;pons~3;hippocampus~3;amygdala~3;corpus callosum~4;pituitary~4','med'],
+['Trauma',3,'Name an eye injury or eye emergency.','black eye~1;foreign object~1;chemical burn~2;corneal abrasion~2;retinal detachment~3;impaled object|penetrating injury~3;orbital fracture~4;acute glaucoma~4','med'],
+['Airway',3,'Name an abnormal breathing pattern.','agonal~2;apnea~2;tachypnea~2;bradypnea~2;hyperventilation~2;cheyne stokes~3;kussmaul~3;biot~5;ataxic~5','med'],
+['Cardiac',2,'Name a risk factor for heart disease.','smoking~1;high blood pressure~1;high cholesterol~1;diabetes~1;obesity~1;family history~2;lack of exercise|inactivity~2;age~2;poor diet~2;stress~3;alcohol~3','med'],
+['Anatomy',2,'Name a bone in the arm or hand.','humerus~1;radius~1;ulna~1;carpals~2;metacarpals~2;phalanges~2;scaphoid~4;lunate~5;hamate~5;trapezium~5;capitate~5;pisiform~5;triquetrum~5;trapezoid~5','med'],
+['Airway',2,'Name something that can cause hypoxia.','choking~1;asthma~1;drowning~2;carbon monoxide~2;high altitude~2;copd~2;pneumonia~2;opioid overdose~2;anemia~3;pulmonary embolism~3','med'],
+['Equipment',2,'Name a device used to move or carry a patient.','stretcher|cot~1;backboard~1;stair chair~2;scoop stretcher~2;wheelchair~2;blanket~3;stokes basket~3;vacuum mattress~4;reeves stretcher~4','med'],
+['Shop',1,'Name a tool used to tighten nuts and bolts.','wrench~1;socket wrench|ratchet~1;torque wrench~2;impact wrench|impact gun~2;adjustable wrench~2;allen key|hex key~2;box wrench~3;open end wrench~3;pipe wrench~3;breaker bar~3;nut driver~3;spanner~3;ratcheting wrench~4;crowfoot wrench~5'],
+['Mechanical',2,'Name a way to transmit power from one shaft to another.','gears~1;belt~1;chain~1;coupling~2;driveshaft~2;clutch~2;universal joint~3;cv joint~3;hydraulic drive~3;friction drive~4;magnetic coupling~4;torque converter~4'],
+['Thermal',3,'Name a heat transfer law or term.','fouriers law~1;newtons law of cooling~1;stefan boltzmann~2;convection coefficient~2;thermal resistance~2;emissivity~3;lmtd|log mean temperature difference~4;ntu method|ntu~4;fin efficiency~4;view factor~4'],
+['Units',1,'Name a unit of force or torque.','newton~1;newton meter~1;pound force|pound~1;foot pound|lb ft~1;inch pound~2;kilonewton~2;kilogram force|kgf~3;dyne~3;kip~4'],
+['Electrical',1,'Name something in a home\'s electrical system.','breaker~1;outlet~1;wire~1;light switch|switch~1;main breaker~2;gfci~2;ground wire|ground~2;neutral~2;junction box~2;electric meter|meter~2;afci~3;bus bar~3;conduit~3'],
+['Computing',2,'Name a type of software bug or error.','syntax error~1;infinite loop~1;null pointer~2;off by one~2;memory leak~2;stack overflow~2;divide by zero~2;type error~2;race condition~3;segmentation fault~3;buffer overflow~3;deadlock~3'],
+['Computing',1,'Name a computer networking device.','router~1;switch~1;modem~1;access point~2;firewall~2;hub~2;gateway~3;network card~3;repeater~3;load balancer~4;bridge~4'],
+['Aerospace',2,'Name a landing gear type or configuration.','tricycle~1;taildragger|conventional~2;retractable~2;fixed~2;skids~3;floats~3;skis~4;tandem~4'],
+['Aerospace',1,'Name an aircraft manufacturer.','boeing~1;airbus~1;cessna~1;lockheed martin|lockheed~1;embraer~2;bombardier~2;piper~2;gulfstream~2;northrop grumman~2;beechcraft~3;dassault~3;bell~3;sikorsky~3;cirrus~3;de havilland~4;comac~4;tupolev~4'],
+['Chemical',1,'Name an acid.','hydrochloric~1;sulfuric~1;citric~1;acetic|vinegar~1;nitric~2;phosphoric~2;carbonic~2;lactic~2;hydrofluoric~3;formic~3;boric~3;ascorbic~3;oxalic~4;perchloric~4'],
+['Chemical',1,'Name a base.','sodium hydroxide|lye~1;baking soda|sodium bicarbonate~1;ammonia~1;bleach~2;potassium hydroxide~2;calcium hydroxide|slaked lime~2;soap~2;magnesium hydroxide~3;lithium hydroxide~4'],
+['Chemical',1,'Name a state of matter or a phase change.','solid~1;liquid~1;gas~1;melting~1;freezing~1;boiling|evaporation~1;condensation~1;plasma~2;sublimation~2;deposition~3;supercritical fluid~4;bose einstein condensate~4'],
+['Civil',1,'Name a type of wood used in construction.','pine~1;oak~1;douglas fir|fir~1;cedar~1;maple~2;spruce~2;redwood~2;plywood~2;birch~3;hemlock~3;poplar~3;mahogany~3;osb~3;teak~4'],
+['Materials',2,'Name a hardness test.','rockwell~1;brinell~1;vickers~2;mohs~2;knoop~3;shore|durometer~3;leeb~5'],
+['Careers',1,'Name a famous engineer or inventor.','nikola tesla|tesla~1;thomas edison|edison~1;wright brothers~1;leonardo da vinci|da vinci~2;henry ford~2;james watt|watt~2;gustave eiffel|eiffel~2;elon musk~2;isambard kingdom brunel|brunel~3;wernher von braun|von braun~3;margaret hamilton~3;steve wozniak|wozniak~3;john roebling|roebling~4;george stephenson~4;kelly johnson~4;fazlur khan~5;thomas telford~5']
+];
+
+const SCEN=[
+[1,'A 58-year-old man has crushing chest pain spreading to his left arm. He is sweaty and nauseous.','What is the most likely problem?','heart attack|mi|myocardial infarction|acute coronary syndrome|acs|stemi~5;cardiac emergency|heart problem~3;angina~3;pulmonary embolism~1;anxiety~1'],
+[2,'Same 58-year-old with chest pain. He has no allergies and no recent bleeding.','Which medication should you give first, per typical EMT protocol?','aspirin~5;nitroglycerin|nitro~3;oxygen~2'],
+[1,'A teenager was stung by a bee. She has hives, swollen lips, wheezing, and a blood pressure of 80/50.','What is your most important treatment?','epinephrine|epipen|epi~5;manage airway|airway~3;oxygen~3;call als|paramedics~3;albuterol~2;benadryl|diphenhydramine~1'],
+[1,'A diabetic man is confused, pale, and sweaty. His blood sugar is 45 and he can swallow safely.','What should you give him?','oral glucose|glucose gel|glucose~5;juice|sugar|candy~4;call als~2;oxygen~2'],
+[2,'An unresponsive woman has pinpoint pupils and is breathing 4 times a minute. A needle is next to her.','What is your first priority?','ventilate with a bvm|bvm|bag valve mask|assist ventilations|rescue breaths~5;open the airway|airway~4;naloxone|narcan~4;oxygen~3;check pulse~3;call als~2'],
+[1,'An adult collapses in front of you. He is unresponsive, not breathing, and has no pulse.','What do you do first?','start cpr|chest compressions|cpr|compressions~5;attach aed|aed~4;call 911|call for help~3;open airway~2;rescue breaths~2'],
+[1,'After a car crash, bright red blood is spurting from a deep wound on the patient\'s thigh.','How do you control the bleeding?','tourniquet~5;wound packing|pack the wound~4;direct pressure~4;pressure dressing~3;hemostatic gauze~4;elevation~1'],
+[2,'An elderly woman suddenly has a facial droop and slurred speech. Her family is with her.','What is the single most important thing to find out?','time last known well|last known well|onset time|when symptoms started|time of onset~5;blood sugar|blood glucose~4;stroke scale|cincinnati stroke scale|be fast~4;blood thinners|medications~3;history~2'],
+[2,'A roofer working in July heat is confused. His skin is hot and dry and his temperature is 105°F.','What is the most important treatment?','rapid cooling|cool the patient|cold water immersion|cooling~5;ice packs~4;move to shade|move to a cool place~4;remove clothing~3;call als~3;give water|fluids~1'],
+[1,'A 2-year-old has a barking, seal-like cough and noisy breathing at night, with a mild fever.','What is the most likely condition?','croup~5;epiglottitis~3;asthma~2;foreign body airway obstruction|choking~2;pneumonia~1;bronchiolitis~2'],
+[2,'A man fell 12 feet off a ladder. He has neck pain and numbness in both hands.','What should you do first?','manual stabilization|spinal motion restriction|c spine stabilization|hold c spine|stabilize the neck~5;c collar|cervical collar~4;check pms|check cms|check motor and sensation~3;airway~3;backboard~3'],
+[2,'A woman who is 32 weeks pregnant has a severe headache, swelling in her hands and face, blurred vision, and BP 170/110.','What is the most likely condition?','preeclampsia~5;eclampsia~3;high blood pressure|hypertension|gestational hypertension~3;stroke~2;migraine~1'],
+[2,'A patient with COPD is sitting tripod, breathing through pursed lips, with an SpO2 of 86%.','What is your next step?','oxygen~5;cpap~4;albuterol|inhaler|assist with inhaler~4;position of comfort|sit upright~4;bvm~2'],
+[1,'An adult is choking. She cannot speak or cough but is still conscious.','What do you do?','abdominal thrusts|heimlich~5;back blows~3;call 911~2;cpr~1'],
+[2,'A stabbing victim has a wound to the chest that bubbles each time he breathes.','How do you treat the wound?','occlusive dressing|chest seal|vented chest seal~5;oxygen~3;direct pressure~2;call als~2'],
+[3,'After a stab wound to the chest, breath sounds are absent on one side, the patient is in severe distress, and his BP is dropping.','What is the most likely condition?','tension pneumothorax~5;pneumothorax|collapsed lung~4;hemothorax~3;cardiac tamponade~3;heart attack~1'],
+[2,'A patient vomited a large amount of blood. His skin is cool, pale, and clammy, his pulse is 130, and his BP is 80/50.','What type of shock is this?','hypovolemic|hemorrhagic~5;distributive~1;cardiogenic~1;septic~1'],
+[3,'After a crash, a patient cannot move his legs. His BP is 80/50, pulse is 52, and his skin is warm and dry below the injury.','What type of shock is this?','neurogenic~5;distributive~4;spinal shock|spinal cord injury~4;hypovolemic~1;cardiogenic~1'],
+[2,'A patient has had one seizure after another for 7 minutes without waking up in between.','What is this called?','status epilepticus~5;prolonged seizure|continuous seizure~3;epilepsy~2;febrile seizure~1'],
+[2,'A man pulled from icy water has stopped shivering. He is confused and his pulse is slow.','What is the most likely condition?','severe hypothermia~5;hypothermia|moderate hypothermia~4;frostbite~1;drowning~2'],
+[3,'A 6-month-old has a fever, is very lethargic, won\'t feed, and has a purple rash that does not fade when pressed.','What is the most likely condition?','meningitis|meningococcal|meningococcemia~5;sepsis~4;measles~1;allergic reaction~1'],
+[1,'You arrive at a car crash. Gasoline is leaking and a power line is down near the car.','What do you do first?','scene safety|make the scene safe|stay back|call fire|wait for fire department~5;call utility company|call power company~4;ppe~2;approach the patient~1'],
+[2,'A woman is in labor. You can see the baby\'s head crowning during contractions.','What should you do?','prepare for delivery|deliver the baby|deliver on scene|ob kit~5;support the head~4;call als~3;transport immediately~2'],
+[3,'Right after birth, the newborn is not breathing well and has a heart rate of 80.','What should you do first?','ventilate|bvm|positive pressure ventilation|ppv~5;stimulate|dry and stimulate~3;suction~3;chest compressions~2;oxygen~3'],
+[1,'A child has swallowed some of her grandmother\'s pills. She is alert and acting normal.','Who should you contact for guidance?','poison control~5;medical control|online medical control~4;als~2;parents~1']
+];
+const SCEN_N=[
+[2,'An adult has partial-thickness burns to the entire front of his chest and abdomen and his entire right arm.','Using the rule of nines, what percent of the body is burned?',[27,27],[2,5,9,14],'%'],
+[2,'An adult has burns covering his entire back and the entire back side of both legs.','Using the rule of nines, what percent of the body is burned?',[36,36],[2,5,9,14],'%'],
+[3,'A burned adult has the entire head, entire left arm, and the front of the chest and abdomen involved.','Using the rule of nines, what percent of the body is burned?',[36,36],[2,5,9,14],'%'],
+[1,'You are doing CPR on an adult.','What is the recommended compression rate, in compressions per minute?',[100,120],[5,15,30,50],'/min'],
+[1,'You are doing one-rescuer CPR on an adult.','How many compressions do you give before 2 breaths?',[30,30],[2,5,10,15],''],
+[1,'You are doing CPR on an adult.','How deep should compressions be, in inches (minimum)?',[2,2.4],[.3,.6,1,1.5],' in'],
+[2,'A patient opens his eyes only to pain, makes incomprehensible sounds, and withdraws from pain.','What is his Glasgow Coma Scale score?',[8,8],[1,2,3,4],''],
+[1,'A patient opens her eyes on her own, is fully oriented, and follows commands.','What is her Glasgow Coma Scale score?',[15,15],[1,2,3,4],''],
+[3,'A patient does not open his eyes, makes no sounds, and has abnormal extension (decerebrate posturing) to pain.','What is his Glasgow Coma Scale score?',[4,4],[1,2,3,4],''],
+[1,'You are checking for a pulse on an unresponsive patient before starting CPR.','What is the maximum time to spend checking, in seconds?',[10,10],[2,5,10,20],' sec'],
+[2,'You check a diabetic patient\'s blood sugar.','Below what level (mg/dL) is it usually considered low (hypoglycemia)?',[60,70],[10,20,30,50],' mg/dL'],
+[2,'You are counting an adult\'s breathing at rest.','What is the upper limit of a normal adult respiratory rate, in breaths per minute?',[20,20],[2,4,6,10],'/min']
+];
+
+const SCEN2=[
+[3,'A 67-year-old diabetic woman feels weak and nauseous and has mild jaw discomfort. She denies chest pain. HR 110, BP 100/60.','What is the most concerning likely cause?','heart attack|silent mi|atypical mi|acute coronary syndrome|acs|mi~5;cardiac event|cardiac problem~4;angina~3;hypoglycemia|low blood sugar~2;gi problem|indigestion~1'],
+[3,'A man with chest pain has his own prescribed nitroglycerin. His BP is 86/58, and he took an erectile dysfunction medication last night.','Why should you NOT assist with his nitroglycerin?','low blood pressure|hypotension|bp under 90|systolic under 90~5;erectile dysfunction medication|viagra|cialis|pde5 inhibitor~5;could drop his pressure~4;allergy~1'],
+[3,'A 16-year-old asthmatic was wheezing loudly 10 minutes ago. Now her chest is quiet, she is drowsy, and her SpO2 is 84%.','What is your priority intervention?','assist ventilations|bvm|bag valve mask|positive pressure ventilation~5;call als|als intercept~3;albuterol|inhaler~3;oxygen|non rebreather~3;cpap~1'],
+[2,'A patient hit the steering wheel in a crash. He has distended neck veins, muffled heart sounds, and low blood pressure. Breath sounds are equal.','What is the most likely condition?','cardiac tamponade|pericardial tamponade~5;tension pneumothorax~2;heart attack~1;cardiogenic shock~2;myocardial contusion|cardiac contusion~3'],
+[3,'A trauma patient is anxious, with cool pale skin, a pulse of 122, and a BP of 118/82.','What stage of shock is this?','compensated|early shock|compensated shock~5;decompensated|late shock~2;irreversible~1'],
+[2,'A diabetic patient has deep, rapid breathing, fruity-smelling breath, and very dry skin. Blood glucose reads "HI" (over 500).','What is the most likely condition?','dka|diabetic ketoacidosis~5;hyperglycemia~4;hhs|hhns|hyperosmolar~3;dehydration~2'],
+[3,'A diabetic man is unresponsive with snoring respirations. His blood glucose is 32.','What is your best treatment approach?','manage airway and call als|airway and als|als for iv dextrose|iv dextrose|als intercept~5;open airway|recovery position|airway management~4;oxygen~3;oral glucose~1'],
+[2,'As the baby\'s head delivers, you see the umbilical cord wrapped loosely around the neck.','What should you do?','slip the cord over the head|loosen the cord|slide cord over head~5;clamp and cut the cord~3;continue delivery~2;call als~2'],
+[3,'During labor, the umbilical cord comes out of the vagina before the baby.','What should you do?','elevate hips|knee chest position|trendelenburg|relieve pressure on the cord|insert gloved fingers~5;rapid transport|transport immediately~4;cover cord with moist dressing|keep cord moist~4;oxygen~3;push the cord back in~1'],
+[3,'In a breech delivery, the legs and body have delivered but the head has not come out after 3 minutes.','What should you do?','make an airway|insert fingers to make an airway|v airway|create an airway for the baby~5;rapid transport~4;call als~3;pull on the baby~1'],
+[2,'It is winter. Everyone in one family has a headache, nausea, and dizziness. They all feel better outside. SpO2 reads 99%.','What is the most likely cause?','carbon monoxide poisoning|carbon monoxide|co poisoning~5;gas leak~3;food poisoning~2;flu~1'],
+[2,'A patient has weakness, dizziness, and black, tarry stools. He has a history of stomach ulcers.','What is the most likely condition?','gi bleed|upper gi bleed|bleeding ulcer|gastrointestinal bleeding~5;internal bleeding~4;hypovolemic shock~3;anemia~2'],
+[3,'A 70-year-old has sudden, tearing chest pain that goes straight through to his back. His BP is very different in each arm.','What is the most likely condition?','aortic dissection|dissecting aortic aneurysm~5;aortic aneurysm|triple a|aaa~4;heart attack~2;pulmonary embolism~1'],
+[3,'A 24-year-old woman has sudden sharp lower abdominal pain and feels dizzy. Her period is late. HR 124, BP 88/58.','What is the most likely condition?','ruptured ectopic pregnancy|ectopic pregnancy|ectopic~5;internal bleeding|hemorrhagic shock~4;miscarriage~3;ovarian cyst~2;appendicitis~2'],
+[3,'An 80-year-old on blood thinners hit his head yesterday and seemed fine. Today he is increasingly confused and one pupil is larger.','What is the most likely condition?','subdural hematoma|brain bleed|intracranial bleed|intracranial hemorrhage~5;epidural hematoma~4;head injury|tbi~4;stroke~3;dementia~1'],
+[2,'A young adult at a party is agitated, sweating heavily, hot to the touch, with dilated pupils and a pulse of 160.','What is the most likely cause?','stimulant overdose|cocaine|methamphetamine|meth|sympathomimetic|ecstasy|mdma~5;heat stroke|hyperthermia~3;anxiety|panic attack~1;alcohol~1'],
+[2,'A driver in a crashed car is unresponsive with agonal breathing. The car is stable.','How do you get him out?','rapid extrication~5;emergency move|emergency drag~4;ked|short board~2;wait for fire~1'],
+[3,'In a mass casualty incident, a patient cannot walk and is breathing 36 times a minute.','What START triage category is this patient?','immediate|red~5;delayed|yellow~1;minor|green~1'],
+[3,'In a mass casualty incident, a patient is not breathing. You reposition the airway and he still does not breathe.','What START triage category is this patient?','deceased|expectant|black~5;immediate|red~1'],
+[2,'A 2-year-old had a fever of 104°F and a short generalized seizure. Now she is drowsy but breathing normally.','What is the most likely cause?','febrile seizure~5;meningitis~3;epilepsy~2;head injury~1'],
+[3,'Ten minutes after you gave epinephrine for anaphylaxis, the patient\'s wheezing and low BP return.','What is the best next step?','second dose of epinephrine|repeat epinephrine|repeat epi|another epipen~5;contact medical control~4;oxygen~3;albuterol~2'],
+[3,'A patient was hit in the chest with a baseball and suddenly collapsed. He is unresponsive and pulseless.','What is the most likely cause?','commotio cordis|ventricular fibrillation|v fib~5;cardiac arrest~4;heart attack~2;cardiac tamponade~2'],
+[2,'An elderly woman fell and her right leg is shortened and rotated outward. She cannot bear weight.','What is the most likely injury?','hip fracture|broken hip|femoral neck fracture~5;dislocated hip|hip dislocation~3;femur fracture~4;sprain~1'],
+[3,'A patient was trapped under a heavy beam for 4 hours. Rescuers are about to lift it off.','What dangerous complication are you worried about?','crush syndrome|hyperkalemia|cardiac arrest from toxins|rhabdomyolysis~5;compartment syndrome~4;bleeding|hemorrhage~3;fracture~1'],
+[2,'A patient\'s pulse ox reads 100% but she is short of breath and has cherry-red skin after a house fire.','What is the most likely problem?','carbon monoxide poisoning|carbon monoxide|co poisoning~5;smoke inhalation~4;cyanide poisoning~3;anxiety~1']
+];
+const SCEN_N2=[
+[3,'A child is burned on her entire head and the entire front of her chest and abdomen.','Using the pediatric rule of nines, what percent is burned?',[36,36],[2,5,9,14],'%'],
+[2,'A patient opens his eyes to your voice, is confused, and localizes pain.','What is his Glasgow Coma Scale score?',[12,12],[1,2,3,4],''],
+[3,'A patient opens her eyes to pain, uses inappropriate words, and withdraws from pain.','What is her Glasgow Coma Scale score?',[9,9],[1,2,3,4],''],
+[3,'You and a partner are doing CPR on an infant.','How many compressions do you give before 2 breaths?',[15,15],[2,5,10,15],''],
+[2,'An adult in respiratory arrest still has a pulse. You are ventilating with a BVM.','How many breaths per minute should you give?',[10,12],[2,4,8,12],'/min'],
+[3,'A child in respiratory arrest still has a pulse. You are ventilating with a BVM.','How many breaths per minute should you give?',[20,30],[3,6,10,15],'/min']
+];
+
+const SCEN_INFO={
+'A 58-year-old man has crushing':'Age 58 M|BP 152/94|HR 104|RR 22|SpO2 95%|Skin pale, cool, sweaty|Onset 20 min ago at rest|Hx hypertension, smoker',
+'Same 58-year-old with chest pain':'BP 148/90|HR 100|SpO2 96%|Allergies none|Meds lisinopril|Pain 8/10, pressure',
+'A teenager was stung by a bee':'Age 16 F|BP 80/50|HR 128|RR 28|SpO2 91%|Skin flushed, hives|Hx bee allergy, carries EpiPen',
+'A diabetic man is confused, pale':'Age 45 M|BGL 45 mg/dL|BP 132/84|HR 108|RR 18|Skin pale, cool, sweaty|Took insulin, skipped lunch',
+'An unresponsive woman has pinpoint':'Age ~30 F|RR 4, shallow|HR 58|BP 100/62|SpO2 78%|Pupils pinpoint|GCS 3',
+'An adult collapses in front of you':'Age ~60 M|Witnessed collapse|No pulse|No normal breathing|AED in your kit',
+'After a car crash, bright red':'Age 22 M|HR 128|BP 96/60|Skin pale|Deep laceration, mid thigh|Blood soaking through gauze',
+'An elderly woman suddenly has':'Age 78 F|BP 188/102|HR 88, irregular|Right arm drift|BGL not checked yet|Family unsure when it began',
+'A roofer working in July heat':'Age 34 M|Temp 105°F|HR 132|BP 98/60|RR 28|Skin hot, dry, red|GCS 12',
+'A 2-year-old has a barking':'Temp 100.8°F|RR 36|SpO2 95%|Stridor when upset|No drooling|Worse at night',
+'A man fell 12 feet off a ladder':'Age 41 M|GCS 15|BP 128/82|HR 92|Midline neck tenderness|Tingling in both hands',
+'A woman who is 32 weeks pregnant':'Age 29 F, first pregnancy|BP 170/110|HR 96|Swelling face and hands|Seeing spots|No seizure yet',
+'A patient with COPD is sitting':'Age 68 M|RR 30|SpO2 86% on room air|HR 112|Diminished breath sounds, wheezes|Home inhaler: albuterol',
+'An adult is choking. She cannot':'Age 50 F|Clutching throat|No speech or cough|Face turning red|Was eating steak',
+'A stabbing victim has a wound':'Age 26 M|RR 28|SpO2 90%|HR 118|BP 112/70|Wound left chest, 4th rib space',
+'After a stab wound to the chest':'Age 26 M|RR 36|SpO2 82%|HR 138|BP 78/50|JVD present|Absent breath sounds, left',
+'A patient vomited a large amount':'Age 55 M|HR 130|BP 80/50|RR 26|Skin cool, pale, clammy|Hx alcohol use, liver disease',
+'After a crash, a patient cannot':'Age 19 M|HR 52|BP 80/50|Skin warm, dry below chest|No sensation below nipple line|GCS 15',
+'A patient has had one seizure':'Age 30 F|Hx epilepsy, missed meds|SpO2 88%|HR 130|Tongue bitten|Incontinent',
+'A man pulled from icy water':'Age 40 M|Core temp ~88°F|HR 44|RR 8|Skin cold, pale|Slow to respond to voice',
+'A 6-month-old has a fever':'Temp 103.5°F|HR 190|RR 50|Cap refill 4 sec|Bulging soft spot|Crying weakly',
+'You arrive at a car crash.':'1 patient in vehicle, moving|Engine compartment smoking|Power line sparking on ground|Bystanders gathering',
+'A woman is in labor. You can':'Age 27 F, 3rd baby|Contractions 1–2 min apart|Strong urge to push|Water broke 20 min ago|Hospital 25 min away',
+'Right after birth, the newborn':'Term baby|Limp, blue|Weak cry|HR 80|Already dried and stimulated',
+'A child has swallowed some':'Age 3 F|Alert, playful|Vitals normal|Unknown number of pills|Bottle: blood pressure medication',
+'A 67-year-old diabetic woman':'BP 100/60|HR 110|RR 22|SpO2 94%|Skin pale, sweaty|BGL 142|Onset 1 hour ago',
+'A man with chest pain has his own':'Age 62 M|BP 86/58|HR 98|Took sildenafil last night|Nitro prescribed 6 months ago|Pain 7/10',
+'A 16-year-old asthmatic was':'RR 8, shallow|SpO2 84%|HR 140|Very drowsy|Minimal air movement|Used inhaler 6 times today',
+'A patient hit the steering wheel':'Age 45 M|BP 78/60|HR 128|Distended neck veins|Heart sounds muffled|Breath sounds equal',
+'A trauma patient is anxious':'Age 30 M|BP 118/82|HR 122|RR 24|Skin cool, pale|Cap refill 3 sec|Closed femur fracture',
+'A diabetic patient has deep':'Age 19 F, type 1|BGL HI (over 500)|RR 32, deep|HR 120|BP 104/66|Vomiting for 2 days',
+'A diabetic man is unresponsive with':'Age 58 M|BGL 32|GCS 6|RR 14, snoring|SpO2 92%|No gag reflex',
+'As the baby\'s head delivers':'Mother 31, 2nd baby|Head delivered|Cord loose around neck|Baby\'s face pink',
+'During labor, the umbilical cord':'Age 24 F, 36 weeks|Water just broke|Cord visible, pulsating|Contractions 3 min apart',
+'In a breech delivery':'Age 22 F|Buttocks delivered first|Body and legs out|Head inside after 3 min|Hospital 15 min away',
+'It is winter. Everyone in one':'4 patients, ages 8–45|All headache, nausea|Furnace running|Family dog lethargic|SpO2 99% on all',
+'A patient has weakness, dizziness':'Age 64 M|HR 118|BP 94/60|Skin pale|Takes ibuprofen daily|Hx stomach ulcers',
+'A 70-year-old has sudden, tearing':'BP right arm 190/100|BP left arm 140/80|HR 104|Skin pale, sweaty|Hx uncontrolled hypertension|Pain worst at onset',
+'A 24-year-old woman has sudden':'HR 124|BP 88/58|Skin pale, cool|Pain lower abdomen, into shoulder|Last period 7 weeks ago',
+'An 80-year-old on blood thinners':'Takes warfarin|GCS 13 (was 15)|Right pupil larger|BP 172/94|HR 60|Vomited once',
+'A young adult at a party':'Age 21 M|Temp 104°F|HR 160|BP 182/104|Pupils dilated|Jaw clenching, agitated',
+'A driver in a crashed car':'Age 50 M|Agonal breathing|Weak carotid pulse|Car upright, engine off|No entrapment',
+'In a mass casualty incident, a patient cannot':'Cannot walk|RR 36|Radial pulse present|Follows commands',
+'In a mass casualty incident, a patient is not':'Cannot walk|Apneic|Airway repositioned once|Still not breathing',
+'A 2-year-old had a fever':'Seizure lasted 2 min|Now drowsy, arousable|RR 28|SpO2 97%|No rash|No neck stiffness',
+'Ten minutes after you gave':'BP 82/50|HR 132|Wheezing returning|Hives spreading|Second EpiPen in her bag',
+'A patient was hit in the chest':'Age 14 M|Collapsed immediately|No pulse|Agonal breathing|AED available',
+'An elderly woman fell and her':'Age 84 F|Groin pain|HR 96|BP 150/84|Distal pulses present|Takes osteoporosis medication',
+'A patient was trapped under':'Age 38 M|Legs pinned 4 hours|HR 110|BP 104/70|Legs cold, numb|Conscious, talking',
+'A patient\'s pulse ox reads 100%':'Age 52 F|SpO2 100%|HR 116|RR 26|Headache, confusion|Soot around nose and mouth'
+};
+
+const BANK10=[
+['SWE',1,'Name a phase of the software development life cycle.','requirements~1;design~1;implementation|coding~1;testing~1;deployment~1;planning~2;maintenance~2;release~2;integration~3;code review~3'],
+['SWE',1,'Name a type of software testing.','unit~1;integration~1;manual~2;regression~2;system~2;acceptance|uat~2;performance|load~2;end to end|e2e~3;smoke~3;stress~3;security|penetration~3;usability~3;snapshot~4;a b~4;fuzz~4;mutation~5;property based~5'],
+['SWE',1,'Name a software development methodology.','agile~1;scrum~1;waterfall~1;kanban~2;devops~2;extreme programming|xp~3;lean~3;spiral~3;test driven development|tdd~3;v model~4;rapid application development|rad~4;safe~5'],
+['SWE',2,'Name a software design pattern.','singleton~1;factory~1;mvc|model view controller~1;observer~2;adapter~2;decorator~2;strategy~2;builder~2;facade~3;proxy~3;iterator~3;command~3;composite~4;visitor~4;mediator~4;flyweight~5;memento~5;chain of responsibility~5'],
+['SWE',2,'Name a git command.','commit~1;push~1;pull~1;clone~1;add~1;merge~2;branch~2;checkout~2;status~2;init~2;log~3;rebase~3;stash~3;fetch~3;diff~3;reset~3;cherry pick~4;blame~4;tag~4;bisect~5;reflog~5'],
+['SWE',1,'Name something from a Scrum or Agile process.','sprint~1;standup|daily standup~1;backlog~1;user story~2;retrospective|retro~2;sprint planning~2;scrum master~2;product owner~2;story points~3;velocity~3;burndown chart~3;epic~3;definition of done~4;backlog refinement|grooming~4;spike~5'],
+['SWE',2,'Name a software architecture style.','microservices~1;monolith~1;client server~1;serverless~2;event driven~2;layered|n tier~2;rest~2;service oriented|soa~3;peer to peer~3;pipe and filter~4;hexagonal|ports and adapters~5;cqrs~5;event sourcing~5'],
+['SWE',2,'Name a principle of good software design.','dry|dont repeat yourself~1;kiss|keep it simple~1;solid~2;separation of concerns~2;single responsibility~2;encapsulation~2;yagni~3;open closed~3;loose coupling~3;high cohesion~3;composition over inheritance~4;liskov substitution~4;dependency inversion~4;interface segregation~4;law of demeter~5'],
+['SWE',1,'Name a CI/CD or DevOps tool.','github actions~1;jenkins~1;docker~1;kubernetes~2;gitlab ci~2;terraform~3;ansible~3;circleci~3;travis ci~4;argo cd~4;helm~4;puppet~4;chef~4;bamboo~5'],
+['SWE',3,'Name a code quality metric or practice.','code review~1;code coverage~1;linting~1;refactoring~2;technical debt~2;lines of code~2;static analysis~3;cyclomatic complexity~3;pair programming~3;code smell~3;mean time to recovery|mttr~4'],
+['SWE',2,'Name an HTTP method or status code.','get~1;post~1;404~1;200~1;put~2;delete~2;500~2;patch~3;401~3;403~3;301~3;head~4;options~4;418~5'],
+['SWE',1,'Name a popular programming framework or library.','react~1;django~2;flask~2;spring~2;express|node js~2;angular~2;vue~2;tensorflow~2;pytorch~2;numpy~2;pandas~2;next js~3;ruby on rails|rails~3;.net~3;laravel~4;svelte~4'],
+['SWE',3,'Name a software security practice.','encryption~1;authentication~1;input validation|sanitizing input~1;password hashing~2;two factor|mfa~2;https|tls~2;least privilege~3;penetration testing~3;security code review~3;rate limiting~4;dependency scanning~4;secrets management~4'],
+['SWE',2,'Name a type of software documentation.','readme~1;comments~1;api documentation|api docs~2;user manual~2;wiki~2;requirements document|srs~3;design document~3;uml diagram~3;changelog~3;docstring~3;architecture diagram~3;runbook~4'],
+['SWE',3,'Name a UML diagram type.','class~1;sequence~1;use case~1;activity~2;state machine|state~2;component~3;deployment~3;object~3;package~4;communication~4;timing~5;interaction overview~5'],
+['SWE',1,'Name a code hosting or version control platform.','github~1;git~1;gitlab~1;bitbucket~2;azure devops~3;svn|subversion~3;mercurial~4;perforce~4;sourceforge~4']
+];
+
+const BANK11=[
+['Game dev',1,'Name a game engine.','unity~1;unreal engine|unreal~1;godot~2;gamemaker~2;roblox studio|roblox~2;pygame~3;cryengine~3;source~3;frostbite~3;rpg maker~3;construct~4;defold~4;bevy~5;love2d~5'],
+['Game dev',2,'Name a system inside a game engine.','game loop~1;rendering|renderer~1;physics~1;input~1;audio|sound~2;collision detection~2;pathfinding|game ai~2;animation~2;networking|multiplayer~3;shaders~3;delta time|frame timing~3;scene graph~4;entity component system|ecs~4'],
+['Game dev',2,'Name a game development term.','sprite~1;hitbox~1;frame rate|fps~1;npc~1;level design~2;texture~2;shader~2;polygon~2;spawn point~2;tilemap~3;raycast~3;procedural generation~3;level of detail|lod~4;normal map~4;occlusion culling~5'],
+['Game dev',3,'Name a pathfinding or game AI technique.','a star|a*~1;dijkstra~2;behavior tree~2;finite state machine|state machine~2;navmesh|navigation mesh~3;minimax~3;flocking|boids~4;utility ai~4;monte carlo tree search~4;goal oriented action planning|goap~5'],
+['Mobile dev',1,'Name a mobile app development language, tool, or framework.','android studio~1;xcode~1;swift~1;kotlin~1;flutter~1;react native~1;dart~2;swiftui~2;java~2;jetpack compose~3;xamarin~3;ionic~3;expo~3;cordova~4'],
+['Mobile dev',1,'Name something a mobile app has to handle.','notifications~1;login~1;permissions~2;offline mode~2;battery life~2;different screen sizes~2;dark mode~2;screen rotation~2;app updates~3;background tasks~3;accessibility~3;deep links~4'],
+['Mobile dev',2,'Name a step in publishing a mobile app.','app store~1;google play~1;app icon~2;screenshots~2;app review~2;beta testing~2;privacy policy~3;code signing~3;testflight~3;version number~3;release notes~3'],
+['SWE',1,'Name a programming data type.','integer|int~1;string~1;boolean|bool~1;float~1;array~1;double~2;char~2;list~2;dictionary|map~2;tuple~3;null~3;enum~3;long~3;struct~3'],
+['SWE',2,'Name a software license.','mit~1;gpl~1;apache~2;creative commons~2;proprietary~2;bsd~3;lgpl~3;public domain~3;mozilla|mpl~4;unlicense~4;agpl~4'],
+['SWE',1,'Name an IDE or code editor.','vs code|visual studio code~1;visual studio~1;intellij~2;eclipse~2;pycharm~2;xcode~2;vim~2;android studio~2;sublime text~3;notepad++~3;emacs~3;atom~3;jupyter~3;neovim~4'],
+['SWE',3,'Name a time complexity class.','constant|o 1~1;linear|o n~1;logarithmic|o log n~2;quadratic|o n squared|o n 2~2;n log n|o n log n~2;exponential~3;cubic~3;polynomial~3;factorial~4'],
+['SWE',2,'Name something a backend developer works with.','database~1;api~1;server~1;authentication~2;logging~2;rest~2;caching~3;message queue|queue~3;load balancer~3;microservices~3;graphql~3;orm~4'],
+['SWE',1,'Name a role on a software team.','software engineer|developer~1;project manager~1;ux designer|designer~2;qa tester~2;product manager~2;scrum master~2;devops engineer~3;tech lead~3;software architect|architect~3;data scientist~3;site reliability engineer|sre~4'],
+['SWE',3,'Name a common cause of slow software.','inefficient algorithm~2;memory leak~2;network latency~2;blocking calls~3;no caching~3;unoptimized assets|large images~3;too many database queries|n plus 1~4;garbage collection~4'],
+['SWE',2,'Name a frontend web development concept.','html~1;css~1;javascript~1;responsive design~2;dom~2;components~2;accessibility~3;state management~3;flexbox~3;css grid~3;single page app|spa~3;virtual dom~4;hydration~5'],
+['SWE',3,'Name a cloud computing service model or concept.','saas~1;paas~2;iaas~2;serverless~2;virtual machine|vm~1;containers~2;autoscaling~3;load balancing~3;cdn~3;object storage~4;faas~4;edge computing~4']
+];
+
+const BANK12=[
+['Game dev',1,'Name a video game genre.','platformer~1;shooter~1;rpg|role playing~1;puzzle~1;racing~1;sports~1;strategy~2;sandbox~2;battle royale~2;survival~2;simulation~2;roguelike~3;metroidvania~3;moba~3;rhythm~3;tower defense~3;visual novel~4;soulslike~4'],
+['Game dev',1,'Name a role on a game development team.','programmer~1;artist~1;game designer~1;level designer~2;animator~2;sound designer~2;producer~2;qa tester~2;narrative designer|writer~3;technical artist~3;composer~3;community manager~4'],
+['Game dev',2,'Name a collision shape or physics feature in a game engine.','box collider|box|aabb~1;sphere|circle~1;rigidbody~2;raycast~2;capsule~2;ragdoll~3;trigger~3;mesh collider~3;convex hull~4'],
+['Game dev',2,'Name a 3D graphics term.','polygon~1;texture~1;vertex~1;mesh~1;lighting~1;shader~2;ray tracing~2;anti aliasing~2;uv mapping~3;normal~3;rasterization~3;normal map|bump map~3;mipmap~4;depth buffer|z buffer~4'],
+['Game dev',2,'Name a 3D modeling or game art tool.','blender~1;maya~1;photoshop~1;3ds max~2;zbrush~2;substance painter~3;aseprite~3;houdini~3;cinema 4d~3;krita~3'],
+['Game dev',1,'Name a way games make money.','pay once|premium~1;free to play~1;in app purchases~1;ads~1;subscription~2;battle pass~2;dlc~2;loot boxes~2;microtransactions~2;season pass~3'],
+['Game dev',3,'Name a multiplayer networking concept for games.','latency|ping~1;server~1;matchmaking~2;peer to peer~2;dedicated server~2;lag compensation~3;client side prediction~3;tick rate~3;authoritative server~4;rollback netcode~4;interpolation~4'],
+['Game dev',1,'Name a game controller or input device.','controller|gamepad~1;keyboard~1;mouse~1;touchscreen~1;joystick~2;vr headset~2;steering wheel~3;motion controls~3;arcade stick~4'],
+['Game dev',3,'Name a technique to make a game run faster.','lower resolution~2;level of detail~2;occlusion culling~3;object pooling~3;draw call batching|batching~3;texture compression~3;baked lighting~3;frustum culling~4;gpu instancing|instancing~4'],
+['Game dev',1,'Name a game store or distribution platform.','steam~1;playstation store~1;xbox store~1;epic games store~1;app store~1;nintendo eshop~2;google play~2;itch io~3;gog~3'],
+['Mobile dev',1,'Name a mobile operating system.','android~1;ios~1;ipados~2;windows phone~3;blackberry os~3;harmonyos~3;tizen~4;watchos~4'],
+['Mobile dev',1,'Name a phone sensor or hardware feature an app can use.','camera~1;gps~1;microphone~1;accelerometer~2;gyroscope~2;fingerprint~2;face id~2;bluetooth~2;vibration|haptics~2;nfc~3;barometer~4;lidar~4'],
+['Mobile dev',2,'Name a mobile app architecture pattern.','mvc~1;singleton~2;mvvm~2;mvp~3;clean architecture~3;redux~3;bloc~4;repository pattern~4;viper~5'],
+['Mobile dev',2,'Name a way a mobile app stores data.','database|sqlite~1;cloud storage~1;files~2;firebase~2;cache~2;shared preferences|user defaults~3;core data~3;keychain~3;room~4;realm~4'],
+['Mobile dev',1,'Name a mobile UI element.','button~1;tab bar~1;list|scroll view~1;text field~1;navigation bar~2;slider~2;toggle|switch~2;modal~2;hamburger menu~2;toast~3;bottom sheet~3;floating action button|fab~3'],
+['Mobile dev',1,'Name a backend service mobile apps commonly use.','firebase~1;aws|aws amplify~2;google cloud~2;supabase~3;azure~3;parse~4;onesignal~4'],
+['Mobile dev',3,'Name a way to make a mobile app faster or easier on battery.','caching~2;lazy loading~2;image compression~2;fewer network calls~2;background task limits~3;dark mode~3;efficient location updates~4'],
+['Mobile dev',2,'Name a way to test a mobile app.','emulator|simulator~1;real device testing~1;unit tests~2;ui tests~2;testflight~2;beta testers~2;firebase test lab~4;xctest~4;espresso~4;appium~4'],
+['Mobile dev',2,'Name a touch gesture used in mobile apps.','tap~1;swipe~1;pinch to zoom|pinch~1;long press~2;double tap~2;drag~2;pull to refresh~3;rotate~3;flick~4'],
+['Mobile dev',3,'Name a mobile app privacy or security feature.','permissions~1;encryption~2;biometric login|face id~2;two factor~2;app tracking transparency~4;sandboxing~4;keychain|keystore~4;certificate pinning~5']
+];
+
+// ================= MATCHING =================
+const STOP=new Set(['a','an','the','of','for','to','and','or','type','kind','number','method','process','using','use','test','my','pump']);
+const stem=w=>{if(w.length>3&&w.endsWith('ies'))w=w.slice(0,-3)+'y';else if(w.length>3&&/(s|x|z|ch|sh)es$/.test(w))w=w.slice(0,-2);else if(w.length>3&&w.endsWith('s')&&!w.endsWith('ss'))w=w.slice(0,-1);
+ if(w.length>5&&w.endsWith('ing')&&/[aeiouy]/.test(w.slice(0,-3)))w=w.slice(0,-3);else if(w.length>4&&w.endsWith('ed'))w=w.slice(0,-2);return w};
+const toks=s=>{const t=s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/['’]/g,'').replace(/[^a-z0-9.]+/g,' ').replace(/\.(?!\d)/g,' ').trim().split(' ').filter(Boolean).map(stem);const k=t.filter(x=>!STOP.has(x));return k.length?k:t};
+const lev=(a,b)=>{if(Math.abs(a.length-b.length)>3)return 9;const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++)d[i][j]=i?Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1),(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])?d[i-2][j-2]+1:9):j}return d[a.length][b.length]};
+const SUF=['ization','isation','ations','ation','ition','izing','ising','ize','ise','iz','ment','ness','ity','ic','al','er','or','e','y'];
+const root=w=>{for(const x of SUF)if(w.endsWith(x)&&w.length-x.length>=4)return w.slice(0,-x.length);return w};
+const rescale=ans=>{const n=ans.length;if(n<2)return ans;const srt=[...ans].sort((a,b)=>a.tier-b.tier);const grp={};srt.forEach((a,i)=>{(grp[a.tier]=grp[a.tier]||[]).push(i)});
+ const nt={};for(const t in grp){const g=grp[t],mid=(g[0]+g[g.length-1])/2;nt[t]=Math.min(5,+t+1,Math.max(+t,1+Math.round(mid/(n-1)*4)))}
+ const ks=Object.keys(grp).map(Number),bot=Math.min(...ks);nt[bot]=bot;ans.forEach(a=>a.tier=nt[a.tier]);return ans};
+const parse=s=>s.split(';').map(e=>{const[n,t]=e.split('~');const al=n.split('|');return{name:al[0],tier:+t,keys:al.map(a=>{const k=toks(a);return{t:k,c:k.join(''),s:[...k].sort().join(' '),r:k.map(root).join('')}})}});
+const P=BANK.map(([cat,q,a],i)=>({cat,q,d:D[i]||2,a})).concat(BANK2.map(([cat,d,q,a])=>({cat,q,d,a})),BANK3.map(([cat,d,q,a])=>({cat,q,d,a})),BANK4.map(([cat,d,q,a])=>({cat,q,d,a})),BANK5.map(([cat,d,q,a])=>({cat,q,d,a,sub:'med'})),BANK6.map(([cat,d,q,a,sub])=>({cat,q,d,a,sub})),BANK7.map(([cat,d,q,a,sub])=>({cat,q,d,a,sub})),BANK8.map(([cat,d,q,a])=>({cat,q,d,a,cur:1})),BANK9.map(([cat,d,q,a,sub])=>({cat,q,d,a,sub,cur:1})),BANK10.map(([cat,d,q,a])=>({cat,q,d,a,cur:1})),BANK11.map(([cat,d,q,a])=>({cat,q,d,a,cur:1})),BANK12.map(([cat,d,q,a])=>({cat,q,d,a,cur:1})),SCEN.map(([d,sc,q,a])=>({cat:'Scenario',d,q,a,sub:'scen',scen:sc,cur:1})),SCEN2.map(([d,sc,q,a])=>({cat:'Scenario',d,q,a,sub:'scen',scen:sc,cur:1})),SCEN_N.concat(SCEN_N2).map(([d,sc,q,rg,tol,u])=>({cat:'Scenario',d,q,a:'',sub:'scen',scen:sc,num:rg,tol,unit:u,cur:1}))).filter(o=>o.cur||o.a.split(';').length>=7).map((o,i)=>({id:i,cat:o.cat,q:o.q,d:o.d,sub:o.sub||'eng',scen:o.scen,info:o.scen?(Object.entries(SCEN_INFO).filter(([k])=>o.scen.startsWith(k)).sort((a,b)=>b[0].length-a[0].length)[0]||[])[1]:null,num:o.num,tol:o.tol,unit:o.unit,ans:o.num?[]:parse(o.a)}));
+function match(p,input){const t=toks(input);if(!t.length)return null;const c=t.join(''),s=[...t].sort().join(' '),rc=t.map(root).join('');let best=null,bs=0;
+ for(const a of p.ans)for(const k of a.keys){let sc=0;
+  if(k.c===c)sc=100;else if(k.s===s)sc=95;
+  else if(rc===k.r)sc=90;
+  else{const tol=c.length>=14?3:c.length>=8?2:c.length>=5?1:0,rt=rc.length>=5?Math.max(1,Math.floor(rc.length*.3)):0;if(tol&&lev(c,k.c)<=tol)sc=80;else if(rt&&k.r.length>=5&&lev(rc,k.r)<=rt)sc=70;
+   else if(k.c.length>=3&&t.length>k.t.length){for(let i=0;i+k.t.length<=t.length;i++)if(k.t.every((x,j)=>x===t[i+j]||(x.length>=5&&lev(x,t[i+j])<=1))){sc=40+k.c.length/100;break}}}
+  if(sc>bs){bs=sc;best=a}}
+ return best}
+const ACR=/^(rpg|moba|aabb|dlc|vr|mvvm|mvp|pwa|nfc|fab|gog|fps|lod|ecs|goap|saas|paas|iaas|faas|vm|cdn|spa|dom|orm|gpl|lgpl|agpl|mit|bsd|mpl|ide|ios|sdlc|mvc|soa|cqrs|dry|kiss|solid|yagni|uml|srs|mfa|mttr|uat|e2e|tdd|rad|xp|http|bvm|opa|npa|nrb|ked|dka|pea|svt|pvc|cpr|bp|hr|rr|loc|sob|mi|gcs|cva|copd|chf|hx|dx|tx|bgl|mvc|dnr|prn|npo|nkda|pt|tbi|etco2|n95|sa|av|ob|mri|ct|pet|ecg|ekg|aed|eeg|emg|hrv|fmri|spect|dexa|oct|pma|ce|fda|uhmwpe|peek|pmma|nasa|esa|isro|jaxa|cnsa|ula|uav|evtol|leo|geo|raan|vsi|hsi|tcas|vor|ils|pfd|cg|spo2|cpu|gpu|ram|rom|psu|ssd|hdd|nic|vrm|alu|fpu|mmu|tlb|dns|http|https|tcp|ip|udp|ftp|ssh|dhcp|smtp|arp|icmp|tls|imap|bgp|ospf|mqtt|snmp|ntp|quic|uart|spi|i2c|i2s|gpio|jtag|swd|usb|ascii|bcd|ddos|xss|bst|oop|fsm|simd|smt|sram|dram|eeprom|eprom|nvme|vram|mram|fram|cmos|bios|gcc|npm|svn|rs485|rs232|sdio|mipi|pcie|tig|mig|edm|sla|sls|mjf|fsw|ebw|haz|ut|rt|vt|mt|ct|ect|mfl|tofd|paut|gpr|acfm|scc|mic|hip|bep|npsh|npshr|npsha|bhp|rpm|gpm|txv|ahu|vav|erv|hrv|bms|pid|lqr|mpc|rtd|ic|fdm|fff|dlp|msla|dmls|slm|lpbf|ebm|ded|waam|clip|lom|lens|pcv|uts|drs|gfci|rcd|afci|tvs|mov|mcb|mccb|frp|brb|nx|kpi|arb|spr|fcaw|gmaw|gtaw|smaw|saw|lex|vci|ltspice)\b/;
+const cap=s=>!s?s:ACR.test(s)?s.replace(ACR,m=>m.toUpperCase()):s[0].toUpperCase()+s.slice(1);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// ================= STORAGE / DATES =================
+const LS={get(k,d){try{const v=localStorage.getItem('ob_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('ob_'+k,JSON.stringify(v))}catch(e){}}};
+const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ds(new Date());const yday=()=>{const d=new Date();d.setDate(d.getDate()-1);return ds(d)};
+const dayNo=()=>Math.round((new Date(today()+'T12:00:00')-new Date('2026-11-30T12:00:00'))/864e5)+1;
+const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const hash=s=>{let h=2166136261;for(const ch of s)h=Math.imul(h^ch.charCodeAt(0),16777619);return h};
+function pick(r,key,all,mix){all=all||P;const unl=!!key;const seen=new Set(unl?LS.get(key,[]):[]);const out=[],cats=new Set();
+ const cnt=(mix||[[1,3],[2,3],[3,1]]).map(([d,n])=>[d,Math.min(n,all.filter(p=>p.d===d).length)]);let short=7-cnt.reduce((a,b)=>a+b[1],0);
+ for(const c of cnt){const room=all.filter(p=>p.d===c[0]).length-c[1];const add=Math.min(room,short);c[1]+=add;short-=add}
+ for(const[d,n]of cnt){if(!n)continue;let pool=all.filter(p=>p.d===d);let fresh=pool.filter(p=>!seen.has(p.id));if(fresh.length<n){fresh=pool;if(unl)LS.set(key,[...seen].filter(id=>P[id].d!==d))}
+  const a=[...fresh];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+  let k=0;for(const p of a)if(k<n&&!cats.has(p.cat)){out.push(p);cats.add(p.cat);k++}for(const p of a)if(k<n&&!out.includes(p)){out.push(p);k++}}
+ if(unl){const s2=LS.get(key,[]);LS.set(key,[...new Set([...s2,...out.map(p=>p.id)])])}return out}
+// ================= SOUND =================
+let AC=null,muted=LS.get('mute',false);
+const ac=()=>{if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC};
+function tone(f,d,type,v,t0,f2){const a=ac();if(!a||muted)return;const t=a.currentTime+(t0||0),o=a.createOscillator(),g=a.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v||.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.03)}
+function noise(d,v,t0){const a=ac();if(!a||muted)return;const b=a.createBuffer(1,a.sampleRate*d,a.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*(1-i/x.length);const s=a.createBufferSource(),g=a.createGain(),f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=900;s.buffer=b;g.gain.value=v;s.connect(f);f.connect(g);g.connect(a.destination);s.start(a.currentTime+(t0||0))}
+const SFX={click(){tone(880,.05,'square',.04)},key(){tone(1500+Math.random()*400,.018,'square',.012)},submit(){tone(520,.05,'square',.05);tone(780,.07,'square',.05,.05)},tick(){tone(1250,.04,'triangle',.07)},
+ good(t){const n=[523,659,784,1047,1319,1568,2093];for(let i=0;i<=t+1;i++)tone(n[i],.14,'square',.055,i*.075);if(t>=4){tone(2093,.5,'triangle',.05,.6);noise(.4,.05,.55)}},
+ bad(){tone(240,.4,'sawtooth',.05,0,80);noise(.15,.06)},time(){tone(330,.14,'square',.06);tone(220,.3,'square',.06,.16)},
+ up(){tone(150,1.3,'triangle',.07,0,620);for(let i=0;i<8;i++)tone(300+i*90,.05,'square',.025,i*.15)},down(){tone(500,1,'triangle',.06,0,90)},
+ fan(){[523,659,784,1047,0,784,1047,1319].forEach((f,i)=>f&&tone(f,.2,'square',.055,i*.13))}};
+function sndIcon(){$('sndIco').innerHTML='<path fill="#ffd27a" d="M1 3h1V5H1zM2 2h1v4H2zM3 1h1v6H3z"/>'+(muted?'<path fill="#ff6161" d="M5 3h1v1H5zM6 4h1v1H6zM6 2h1v1H6zM5 5h1v1H5zM7 1h1v1H7zM7 6h1v1H7z" opacity="0"/><path fill="#ff6161" d="M5 2h1v1H5zM7 2h1v1H7zM6 3h1v2H6zM5 5h1v1H5zM7 5h1v1H7z"/>':'<path fill="#ffd27a" d="M5 3h1v2H5zM6 2h1v1H6zM6 5h1v1H6zM7 1h1v6H7z" opacity=".9"/>')}
+// ================= WORLD =================
+const $=id=>document.getElementById(id),cv=$('world'),X=cv.getContext('2d');
+const TOP=1000,BOT=330,WH=TOP+BOT;let MED=false,S=3,W=480,H=270,WORLD,T=0,CR=0,BX0=0,BX1=0;
+const ALT=[[0,-288],[400,-24],[1000,40],[1800,210],[3000,430],[4500,640],[7000,930]];
+const alt2y=m=>{for(let i=1;i<ALT.length;i++)if(m<=ALT[i][0]){const[a,ya]=ALT[i-1],[b,yb]=ALT[i];return ya+(yb-ya)*(m-a)/(b-a)}return ALT[ALT.length-1][1]};
+const LEVELS=[[0,'Underground'],[400,'Street level'],[1000,'Low-rise'],[1800,'Mid-rise'],[3000,'High-rise'],[4500,'Above the clouds'],[7000,'Summit']];
+const LEVELS_M=[[0,'Basement'],[400,'Emergency room'],[1000,'Wards'],[1800,'ICU'],[3000,'Surgery'],[4500,'Rooftop'],[7000,'Helipad']];
+const lvl=m=>{const LV=MED?LEVELS_M:LEVELS;let n=LV[0][1];for(const[a,b]of LV)if(m>=a)n=b;return n};
+let cars=[],clouds=[],sparks=[];
+function build(){
+ const c=document.createElement('canvas');c.width=W;c.height=WH;const g=c.getContext('2d');const r=rng(77);const gy=TOP;
+ const R=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
+ const puff=(cx,cy,rad,col)=>{for(let dy=-rad;dy<=rad;dy++){const hw=Math.floor(Math.sqrt(rad*rad-dy*dy));R(cx-hw,cy+dy,hw*2,1,col)}};
+ const cloud=(x,y,w,base,hi,lo)=>{const ps=[];for(let i=0;i<w/8;i++)ps.push([x+i*8+r()*4,y-r()*5,5+r()*7]);ps.forEach(p=>puff(p[0],p[1]+2,p[2],lo));ps.forEach(p=>puff(p[0],p[1]-1,p[2],hi));ps.forEach(p=>puff(p[0],p[1]+.5,p[2]-.5,base));R(x-4,y+4,w+8,4,lo)};
+ // sky
+ const sg=g.createLinearGradient(0,0,0,gy);sg.addColorStop(0,'#02030a');sg.addColorStop(.22,'#081030');sg.addColorStop(.5,'#163056');sg.addColorStop(.8,'#2c5a88');sg.addColorStop(1,'#3e6f9e');g.fillStyle=sg;g.fillRect(0,0,W,gy);
+ for(let i=0;i<W*1.6;i++){const y=r()*(gy-460),b=r();R(r()*W,y,1,1,b>.9?'#ffffff':b>.6?'#b9c9ec':'#5c6d9a')}
+ for(let i=0;i<6;i++){const x=r()*W,y=r()*(gy-700);R(x-1,y,3,1,'#fff');R(x,y-1,1,3,'#fff')}
+ puff(W*.78,90,14,'#e9eef7');puff(W*.78+5,86,12,'#081030');
+ for(let x=-20;x<W+20;x+=16)cloud(x,gy-640+r()*6,18,'#6f97c2','#a8c8e8','#4a6f99');
+ R(0,gy-628,W,20,'#4a6f99');
+ for(let i=0;i<5;i++)cloud(r()*W,gy-470+r()*80,40+r()*50,'#5a84b0','#7ea6cd','#41689a');
+ for(let i=0;i<6;i++)cloud(r()*W,gy-200-r()*90,30+r()*50,'#4d79a6','#6e98c2','#3d6894');
+ // far skyline
+ for(let x=0;x<W;){const w=10+r()*22|0,h=30+r()*110|0;R(x,gy-h,w,h,'#2a4e76');if(r()<.3)R(x+w/2,gy-h-8,1,8,'#2a4e76');
+  for(let yy=gy-h+4;yy<gy-6;yy+=6)for(let xx=x+2;xx<x+w-2;xx+=4){const q=r();if(q<.05)R(xx,yy,2,2,'#e9b860');else if(q<.18)R(xx,yy,2,2,'#4a6f99')}x+=w+(r()*3|0)}
+ // water + bridge
+ R(0,gy-34,W,28,'#2c5a87');for(let i=0;i<W/6;i++)R(r()*W,gy-32+r()*24,4+r()*6,1,'#3f74a6');
+ BX0=W*.2;BX1=W*.8;const t1=W*.33,t2=W*.67,dk=gy-38;
+ R(BX0,dk,BX1-BX0,4,'#5d86ad');R(BX0,dk,BX1-BX0,1,'#9cc0e0');for(let x=BX0;x<BX1;x+=3)R(x,dk-3,1,3,'#7fa6cc');R(BX0,dk-3,BX1-BX0,1,'#7fa6cc');
+ for(let x=BX0+10;x<BX1;x+=34){R(x,dk+4,3,30,'#3f6690')}
+ [t1,t2].forEach(tx=>{R(tx-4,dk-78,3,82,'#86aed3');R(tx+2,dk-78,3,82,'#86aed3');for(let y=dk-74;y<dk;y+=18)R(tx-4,y,9,2,'#86aed3');R(tx-5,dk-80,11,3,'#a9cbea')});
+ const cab=(x0,y0,x1,y1,sag)=>{for(let x=x0;x<=x1;x++){const u=(x-x0)/(x1-x0),y=y0+(y1-y0)*u+sag*4*u*(1-u);R(x,y,1,1,'#b6d4ee');if(Math.round(x)%5===0)R(x,y,1,dk-y,'#6d93ba')}};
+ cab(t1,dk-78,t2,dk-78,70);cab(BX0,dk-6,t1,dk-78,22);cab(t2,dk-78,BX1,dk-6,22);
+ // mid buildings
+ const bl=(x,w,h,col,side,lit)=>{R(x,gy-h,w,h,col);R(x+w-3,gy-h,3,h,side);R(x-1,gy-h,w+2,2,'#35628f');for(let yy=gy-h+6;yy<gy-14;yy+=7)for(let xx=x+3;xx<x+w-5;xx+=6)R(xx,yy,3,4,r()<lit?'#f2c15b':'#16304f')};
+ bl(2,24,250,'#1f416a','#173556',.5);R(12,gy-262,2,12,'#1f416a');bl(28,16,150,'#22466f','#183a5d',.3);
+ // crane site
+ CR=Math.round(Math.max(60,W*.17));const mx=CR,mt=gy-190;
+ if(MED){const cx0=mx-40;R(cx0,gy-118,92,118,'#e9e2df');R(cx0+86,gy-118,6,118,'#cbc2be');R(cx0,gy-118,92,3,'#d6303f');R(cx0-2,gy-121,96,3,'#bdb4b0');
+  for(let y=gy-108;y<gy-44;y+=12)for(let x=cx0+6;x<cx0+82;x+=10)R(x,y,6,7,r()<.35?'#fff1c9':'#7ea3c4');
+  R(cx0+38,gy-150,2,32,'#9aa1a8');R(cx0+28,gy-170,22,22,'#ffffff');R(cx0+36,gy-166,6,14,'#e02b3a');R(cx0+32,gy-162,14,6,'#e02b3a');
+  for(let k=0;k<3;k++){const bx=cx0+4+k*29;R(bx,gy-36,26,36,'#3a2a30');R(bx,gy-36,26,2,'#d6303f');R(bx+1,gy-34,24,1,'#5a4048')}
+  [0,1].forEach(k=>{const ax=cx0+6+k*29,ab=gy-2;R(ax,ab-12,22,10,'#f4f1ee');R(ax,ab-7,22,2,'#d6303f');R(ax+9,ab-11,1,4,'#d6303f');R(ax+7,ab-10,5,1,'#d6303f');R(ax+15,ab-11,5,3,'#9fd0ff');R(ax+3,ab-14,3,2,'#ff4a4a');R(ax+8,ab-14,3,2,'#4a8cff');R(ax+2,ab-2,4,2,'#151a22');R(ax+15,ab-2,4,2,'#151a22')});
+  R(cx0-4,gy-40,100,4,'#d6303f');}else{
+ for(let y=gy-120;y<gy;y+=20){R(mx-28,y,70,2,'#c08a2e');}R(mx-28,gy-120,2,120,'#c08a2e');R(mx+40,gy-120,2,120,'#c08a2e');R(mx+6,gy-120,2,120,'#8a6a3a');
+ for(let y=gy-100;y<gy;y+=20){R(mx-26,y+4,30,10,'#2f6b9a');R(mx+10,y+4,30,10,'#3a7ab0')}
+ R(mx-4,mt,8,gy-mt,'#e2a83a');for(let y=mt;y<gy;y+=8){for(let k=0;k<8;k++)R(mx-4+k,y+k,1,1,'#8a5d1a')}R(mx-4,mt,1,gy-mt,'#f5c562');
+ R(mx-40,mt,140,4,'#e2a83a');for(let x=mx-40;x<mx+100;x+=6){R(x,mt+1,1,2,'#8a5d1a');R(x+3,mt-3,1,3,'#e2a83a')}R(mx-40,mt-4,140,1,'#e2a83a');
+ R(mx-4,mt-24,3,24,'#e2a83a');for(let x=0;x<40;x++)R(mx-2+x*2.5,mt-24+x*.6,1,1,'#f5c562');for(let x=0;x<16;x++)R(mx-2-x*2.4,mt-24+x*1.5,1,1,'#f5c562');
+ R(mx-40,mt+4,16,10,'#5a6b80');R(mx+4,mt+4,10,8,'#2f4a66');R(mx+6,mt+6,6,3,'#9fd0ff');
+ for(let x=mx-30;x<mx+44;x+=8)for(let k=0;k<4;k++)R(x+k*2,gy-6,2,6,(k%2)?'#1b1b1b':'#e8b64c');
+ }
+ // right side
+ const rx=Math.round(W*.72);if(MED){R(rx,gy-70,60,70,'#5a6470');for(let y=gy-64;y<gy;y+=14){R(rx,y,60,2,'#7a8592');for(let x=rx+3;x<rx+57;x+=9)R(x,y+4,6,4,['#c9ced6','#d65a4a','#6f8fb3','#3a3f46','#8fb88a'][Math.floor(r()*5)])}R(rx,gy-74,60,4,'#8a95a3');
+  R(rx+66,gy-96,22,96,'#dfe6ee');R(rx+66,gy-96,22,2,'#ffffff');for(let y=gy-90;y<gy-8;y+=8)R(rx+69,y,16,4,'#8fc0e0');R(rx+70,gy-118,2,22,'#9aa1a8');R(rx+62,gy-130,14,12,'#1a3a2a');R(rx+67,gy-128,4,8,'#3fe08a');R(rx+65,gy-126,8,4,'#3fe08a');R(rx+60,gy-110,6,1,'#9aa1a8')}else{R(rx,gy-46,60,46,'#284b72');R(rx,gy-50,60,4,'#3a6b99');for(let x=rx+4;x<rx+56;x+=10)R(x,gy-36,7,8,r()<.7?'#e7b55a':'#16304f');
+ R(rx+64,gy-70,10,70,'#5d7f9f');R(rx+76,gy-70,10,70,'#6d8fb0');R(rx+64,gy-74,22,4,'#8fb0cf');R(rx+40,gy-110,4,64,'#3a5a7a');R(rx+48,gy-100,4,54,'#3a5a7a');}
+ bl(rx+92,30,210,'#1f416a','#173556',.45);bl(rx+124,26,140,'#22466f','#183a5d',.35);if(W>rx+150)bl(rx+152,40,180,'#1f416a','#173556',.4);if(W>rx+194)bl(rx+194,W,120,'#22466f','#183a5d',.4);
+ // central tower
+ T=Math.round(W/2-22);const tt=gy-880;
+ const HOSP=()=>{const hr=rng(9);R(T,tt,44,880,'#ece6e3');R(T+38,tt,6,880,'#cfc5c1');R(T,tt,1,880,'#ffffff');
+  for(let y=tt+4;y<gy-30;y+=6)for(let k=0;k<5;k++){const q=hr();R(T+3+k*7,y,5,3,q<.15?'#fff1c9':q<.25?'#9aa6b2':'#7ea3c4')}
+  for(let y=tt;y<gy;y+=60)R(T,y,44,2,'#d6303f');
+  [gy-240,gy-520,gy-800].forEach(y=>{R(T+9,y,26,26,'#ffffff');R(T+9,y,26,1,'#d9d1ce');R(T+19,y+4,6,18,'#e02b3a');R(T+13,y+10,18,6,'#e02b3a')});
+  R(T-2,gy-30,48,16,'#7a1420');R(T-16,gy-34,76,4,'#e02b3a');R(T-14,gy-30,2,22,'#bfb6b2');R(T+56,gy-30,2,22,'#bfb6b2');
+  R(T+4,gy-28,8,12,'#fff3d6');R(T+30,gy-28,8,12,'#fff3d6');
+  const E=[[0,0,1,5],[0,0,4,1],[0,2,3,1],[0,4,4,1],[6,0,1,5],[6,0,4,1],[9,0,1,3],[6,2,4,1],[8,3,1,1],[9,4,1,1]];E.forEach(([x,y,w,h])=>R(T+14+x,gy-27+y,w,h,'#ffffff'));
+  R(T-6,tt-4,56,4,'#5a5f66');R(T-6,tt-4,56,1,'#8a9099');for(let x=T-6;x<T+50;x+=8)R(x,tt-6,2,2,'#ffd27a');
+  R(T+8,tt-14,20,8,'#f4f1ee');R(T+8,tt-10,20,2,'#e02b3a');R(T+22,tt-13,5,4,'#9fd0ff');R(T-6,tt-12,14,2,'#f4f1ee');R(T-8,tt-15,2,6,'#e02b3a');R(T+12,tt-6,1,2,'#3a3f46');R(T+24,tt-6,1,2,'#3a3f46');R(T+10,tt-6,18,1,'#3a3f46');R(T+17,tt-17,2,3,'#3a3f46')};
+ if(MED){HOSP()}else{
+ R(T,tt,44,880,'#22507f');R(T+38,tt,6,880,'#1a3d63');R(T,tt,1,880,'#4a7fb5');
+ for(let y=tt+4;y<gy-16;y+=6)for(let k=0;k<5;k++){const q=r();R(T+3+k*7,y,5,3,q<.12?'#f3c25e':q<.3?'#1a3d63':'#5f93c6')}
+ for(let y=tt;y<gy;y+=60)R(T,y,44,2,'#3268a0');R(T-2,gy-16,48,16,'#18324f');R(T+8,gy-12,10,12,'#f3c25e');R(T+24,gy-12,10,12,'#f3c25e');
+ const sk=tt-50;for(let k=0;k<4;k++)R(T+k*14,sk,2,50,'#d9822b');for(let y=sk;y<tt;y+=10)R(T,y,44,2,'#d9822b');for(let i=0;i<10;i++){R(T+i*1.4,sk+i,1,1,'#b06a22')}
+ const cm=T+20,ct=sk-60;R(cm,ct,4,60,'#e2a83a');for(let y=ct;y<sk;y+=6)R(cm,y,4,1,'#8a5d1a');R(T-24,ct,110,3,'#e2a83a');for(let x=T-24;x<T+86;x+=5)R(x,ct+1,1,1,'#8a5d1a');R(T-24,ct+3,12,8,'#5a6b80');R(cm-2,ct-14,2,14,'#e2a83a');
+ }
+ R(T+46,tt,1,880,'#9aa9bb');R(T+50,tt,1,880,'#9aa9bb');for(let y=tt;y<gy;y+=8)R(T+46,y,5,1,'#6f7f93');
+ // trees
+ for(let x=4;x<W;x+=22+r()*14){if(x>T-6&&x<T+56)continue;R(x+4,gy-11,2,7,'#4a3526');puff(x+5,gy-17,6,'#1f4f3a');puff(x+5,gy-18,5,'#2f6b4a');puff(x+3,gy-20,2,'#4a925f')}
+ // road
+ R(0,gy-8,W,1,'#8aa0b8');for(let x=0;x<W;x+=6)R(x,gy-8,1,4,'#6d8299');R(0,gy-4,W,2,'#7d8fa3');
+ R(0,gy-2,W,12,'#34465b');for(let x=0;x<W;x+=14)R(x,gy+3,8,1,'#e8b64c');R(0,gy+9,W,1,'#5b6f87');
+ R(0,gy+10,W,8,'#4b5e75');R(0,gy+10,W,1,'#62778f');for(let x=3;x<W;x+=12)R(x,gy+13,1,1,'#33445a');
+ // pipe level
+ R(0,gy+18,W,74,'#1a283a');for(let y=gy+22;y<gy+90;y+=8)R(0,y,W,1,'#1d2d41');
+ for(let x=20;x<W;x+=90){R(x,gy+18,10,74,'#3a4c62');R(x+1,gy+18,1,74,'#506884');R(x-2,gy+18,14,4,'#4b6079');R(x-2,gy+86,14,4,'#4b6079');
+  const lx=x+45;R(lx-5,gy+19,10,2,'#2b394b');R(lx-3,gy+21,6,2,'#ffd27a');for(let k=0;k<16;k++)R(lx-k-1,gy+23+k,2*k+2,1,'rgba(255,210,122,'+(.13-k*.008)+')')}
+ const py=gy+42;R(0,py,W,6,'#4a76a0');R(0,py,W,1,'#8db6dc');R(0,py+5,W,1,'#2f5578');for(let x=10;x<W;x+=70)R(x,py-1,3,8,'#6a95bf');
+ for(let x=60;x<W;x+=160){R(x,gy+18,6,24,'#4a76a0');R(x,gy+18,1,24,'#8db6dc')}
+ const ry=gy+66;for(let x=0;x<W;x+=120){const w=80+r()*30;R(x,ry,w,3,'#9b3d3d');R(x,ry,w,1,'#c96060');R(x+w-3,ry,3,14,'#9b3d3d');R(x+w-3,ry+14,20,3,'#9b3d3d')}
+ for(let x=110;x<W;x+=220){const cx0=x,cy0=py+16;for(let a=0;a<16;a++){const an=a/16*Math.PI*2;R(cx0+Math.cos(an)*5,cy0+Math.sin(an)*5,1,1,'#7a8ea6')}R(cx0-5,cy0,11,1,'#7a8ea6');R(cx0,cy0-5,1,11,'#7a8ea6')}
+ for(let x=150;x<W;x+=200){R(x,gy+52,14,18,'#3b4a5c');R(x+2,gy+54,10,1,'#55687f');R(x+2,gy+57,6,1,'#55687f');R(x+10,gy+62,2,2,'#6fe07a')}
+ const lad=(x,y0,y1)=>{R(x,y0,1,y1-y0,'#d9a640');R(x+6,y0,1,y1-y0,'#d9a640');for(let y=y0+2;y<y1;y+=5)R(x,y,7,1,'#d9a640')};
+ for(let x=230;x<W;x+=260)lad(x,gy+18,gy+92);
+ R(0,gy+88,W,4,'#2d3d52');R(0,gy+88,W,1,'#41546d');
+ R(0,gy+92,W,8,'#3f5168');R(0,gy+92,W,1,'#55698a');
+ // subway
+ R(0,gy+100,W,70,'#152335');R(0,gy+112,W,2,'#1d2e45');R(0,gy+140,W,1,'#1d2e45');
+ for(let x=40;x<W;x+=110){R(x,gy+100,10,64,'#33455c');R(x+1,gy+100,1,64,'#4a6080');for(let yy=0;yy<16;yy++)for(let xx=0;xx<10;xx++)R(x+xx,gy+146+yy,1,1,((xx+yy)>>2)%2?'#e8b64c':'#1b1b1b');
+  const lx=x+55;R(lx-5,gy+101,10,2,'#2b394b');R(lx-3,gy+103,6,2,'#ffd27a');for(let k=0;k<14;k++)R(lx-k-1,gy+105+k,2*k+2,1,'rgba(255,210,122,'+(.12-k*.008)+')')}
+ for(let x=0;x<W;x+=6)R(x,gy+165,4,2,'#3a3328');R(0,gy+163,W,2,'#8b97a6');R(0,gy+167,W,3,'#2a3a50');
+ R(0,gy+170,W,8,'#3f5168');R(0,gy+170,W,1,'#55698a');
+ // vaults
+ R(0,gy+178,W,BOT-178,'#0f1a2a');
+ if(MED){for(let y=gy+186;y<gy+BOT-10;y+=36){R(0,y+28,W,3,'#4a5462');R(0,y+28,W,1,'#6a7482');for(let x=6;x<W;x+=16){const q=r();if(q<.35){R(x,y+14,12,14,'#e8e4e0');R(x+5,y+17,2,8,'#d6303f');R(x+2,y+20,8,2,'#d6303f')}else if(q<.55){R(x+2,y+6,4,22,'#3c8a5a');R(x+2,y+5,4,2,'#9aa1a8');R(x+8,y+8,4,20,'#3c8a5a');R(x+8,y+7,4,2,'#9aa1a8')}else if(q<.8){R(x,y+18,13,10,'#4a78b0');R(x,y+18,13,2,'#6a98d0')}else{R(x+1,y+12,10,16,'#d9c9a0');R(x+1,y+12,10,1,'#efe3c0')}}}}
+ else for(let y=gy+186;y<gy+BOT-10;y+=36){R(0,y+28,W,2,'#253a54');for(let x=10;x<W;x+=52){R(x,y,40,22,'#172840');R(x,y,40,1,'#22364f');R(x,y,1,22,'#22364f');R(x+6,y+6,14,2,'#2d4560');R(x+6,y+10,8,1,'#2d4560');R(x+44,y-3,6,2,'#a57d3e')}}
+ // shaft
+ [gy+10,gy+92,gy+170].forEach(y=>R(T+44,y,10,8,'#0b1220'));lad(T+45,gy+10,gy+BOT);
+ if(MED){g.globalCompositeOperation='color';g.globalAlpha=.5;g.fillStyle='#c22a3c';g.fillRect(0,0,W,WH);g.globalAlpha=.18;g.globalCompositeOperation='multiply';g.fillStyle='#ff7a7a';g.fillRect(0,0,W,WH);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.save();g.beginPath();g.rect(0,0,W,TOP-9);g.clip();HOSP();R(T+46,TOP-880,1,880,'#9aa9bb');R(T+50,TOP-880,1,880,'#9aa9bb');for(let y=TOP-880;y<TOP;y+=8)R(T+46,y,5,1,'#6f7f93');g.restore()}
+ WORLD=c;
+ cars=[];for(let i=0;i<5;i++)cars.push({x:r()*W,lane:i%2,v:(i%2?-1:1)*(18+r()*16),col:['#6f8fb3','#c9ced6','#d65a4a','#e8b64c','#8fb88a'][i]});
+ clouds=[];for(let i=0;i<4;i++)clouds.push({x:r()*W,y:gy-260-r()*140,w:30+r()*40,v:2+r()*4});
+}
+function resize(){S=Math.max(2,Math.round(Math.min(innerHeight/280,innerWidth/300)));W=Math.ceil(innerWidth/S);H=Math.ceil(innerHeight/S);cv.width=W;cv.height=H;X.imageSmoothingEnabled=false;build()}
+addEventListener('resize',resize);resize();
+// camera & character
+const ch={wy:0,tw:null,walk:0};let cam=0,A=0,camT=0,AT=0,shake=0,mode2='title';
+function setView(m){mode2=m}
+function tweenTo(wy,d){ch.tw={a:ch.wy,b:wy,t0:performance.now(),d:d||1400}}
+function spark(n,col){const gx=T+48,gy2=TOP-ch.wy-8;for(let i=0;i<n;i++)sparks.push({x:gx,y:gy2,vx:(Math.random()-.5)*90,vy:-40-Math.random()*90,l:1,c:col[i%col.length]})}
+function car(x,yb,d,col){const R=(a,b,w,h,c)=>{X.fillStyle=c;X.fillRect(Math.round(a),Math.round(b),w,h)};R(x,yb-6,22,5,col);R(x+5,yb-10,12,4,col);R(x+6,yb-9,4,3,'#bfe0ff');R(x+11,yb-9,5,3,'#bfe0ff');R(x+1,yb-6,20,1,'rgba(255,255,255,.25)');R(x+3,yb-2,4,3,'#151a22');R(x+15,yb-2,4,3,'#151a22');R(d>0?x+21:x,yb-5,1,2,'#ffe08a');R(d>0?x:x+21,yb-5,1,2,'#ff5a5a')}
+function amb(x,yb,d,t){const R=(a,b,w,h,c)=>{X.fillStyle=c;X.fillRect(Math.round(a),Math.round(b),w,h)};R(x,yb-12,26,10,'#eef2f6');R(d>0?x+18:x,yb-9,8,7,'#eef2f6');R(d>0?x+19:x+1,yb-8,5,3,'#bfe0ff');R(x,yb-6,26,2,'#d63a3a');R(x+8,yb-11,1,4,'#d63a3a');R(x+6,yb-10,5,1,'#d63a3a');const f=Math.floor(t*6)%2;R(x+4,yb-14,3,2,f?'#ff4a4a':'#5a1a1a');R(x+9,yb-14,3,2,f?'#2a3a8a':'#4a8cff');R(x+3,yb-2,4,3,'#151a22');R(x+19,yb-2,4,3,'#151a22')}
+let peds=[],floats=[],plane={x:-60,next:4},shoot={l:0,next:6};
+function WORLD_LIFE(t,dt,sy,R){const gy=TOP,vis=y=>y-sy>-60&&y-sy<H+60;
+ // pedestrians
+ if(!peds.length)for(let i=0;i<6;i++)peds.push({x:Math.random()*W,v:(Math.random()<.5?-1:1)*(4+Math.random()*5),c:['#e8b64c','#6fe0c4','#d65a4a','#9fb8d6','#c99bff','#f08a3c'][i]});
+ if(vis(gy))for(const p of peds){p.x+=p.v*dt;if(p.x>W+5)p.x=-5;if(p.x<-5)p.x=W+5;const st=Math.floor(t*6+p.x)%2;const c=MED&&peds.indexOf(p)%2?'#4fb3a9':p.c;R(p.x,gy-11,2,2,'#f0c8a0');R(p.x,gy-9,2,3,c);R(p.x-(st?0:1),gy-6,1,2,'#2a3344');R(p.x+1+(st?0:1),gy-6,1,2,'#2a3344')}
+ // smoke from stacks (eng) / roof vents (med)
+ const src=MED?[[T+6,gy-884],[T+36,gy-884]]:[[Math.round(W*.72)+42,gy-112],[Math.round(W*.72)+50,gy-102]];
+ for(const[sx,sy0]of src)for(let i=0;i<5;i++){const ph=(t*.35+i/5)%1;const y=sy0-ph*40,x=sx+Math.sin(ph*6+i)*3+ph*8;if(vis(y)){X.globalAlpha=.5*(1-ph);R(x-1-ph*3,y,2+ph*6,2+ph*4,'#c8d0da');X.globalAlpha=1}}
+ // birds
+ const by=gy-200-Math.sin(t*.2)*30;if(vis(by))for(let i=0;i<6;i++){const bx=((t*14+i*13)%(W+80))-40,yy=by+Math.sin(t+i)*4+(i%3)*6,f=Math.floor(t*6+i)%2;R(bx,yy,1,1,'#1d2b3f');R(bx-1,yy-f,1,1,'#1d2b3f');R(bx+1,yy-f,1,1,'#1d2b3f');R(bx-2,yy-1+f,1,1,'#1d2b3f');R(bx+2,yy-1+f,1,1,'#1d2b3f')}
+ // hot air balloon
+ const hb={x:(W*.15+t*3)%(W+40)-20,y:gy-390+Math.sin(t*.7)*5};if(vis(hb.y)){const cols=MED?['#ffffff','#e02b3a']:['#e8b64c','#d65a4a'];for(let dy=-9;dy<=9;dy++){const hw=Math.floor(Math.sqrt(81-dy*dy)*.9);for(let x=-hw;x<hw;x+=3)R(hb.x+x,hb.y+dy,3,1,cols[((x+hw)/3|0)%2])}R(hb.x-1,hb.y+10,1,6,'#6b5a40');R(hb.x+1,hb.y+10,1,6,'#6b5a40');R(hb.x-3,hb.y+16,7,5,'#8a5d1a')}
+ // medevac helicopter (med) / blimp (eng)
+ if(MED){const hx=W*.5+Math.sin(t*.15)*W*.45,hy=gy-300+Math.sin(t*.5)*10,d=Math.cos(t*.15)>0?1:-1;if(vis(hy)){R(hx-8,hy-4,16,7,'#f4f1ee');R(hx-8,hy,16,2,'#e02b3a');R(hx+(d>0?3:-7),hy-3,4,3,'#9fd0ff');R(hx-(d>0?20:-8),hy-2,12,2,'#f4f1ee');R(hx-(d>0?21:-20),hy-5,2,5,'#e02b3a');const l=4+Math.abs(Math.sin(t*30))*12;R(hx-l,hy-7,l*2,1,'#d9dde3');R(hx-6,hy+4,14,1,'#3a3f46');if(Math.floor(t*3)%2)R(hx,hy+3,1,1,'#ff4a4a')}}
+ else{const bx=(W+60)-((t*5)%(W+120)),byy=gy-480+Math.sin(t*.4)*4;if(vis(byy)){for(let dy=-6;dy<=6;dy++){const hw=Math.floor(Math.sqrt(36-dy*dy)*3.3);R(bx-hw,byy+dy,hw*2,1,dy<-2?'#d8dde4':'#b8c0ca')}R(bx-4,byy+6,8,3,'#5a6470');R(bx+18,byy-8,4,5,'#b8c0ca');R(bx+18,byy+4,4,5,'#b8c0ca');R(bx-10,byy-1,20,2,'#e8b64c')}}
+ // airliner with contrail
+ plane.next-=dt;if(plane.next<=0){plane.x+=dt*40;if(plane.x>W+80){plane.x=-60;plane.next=10+Math.random()*10}}const py=gy-560;if(vis(py)&&plane.next<=0){const px=plane.x;X.globalAlpha=.4;R(px-80,py+1,80,1,'#ffffff');X.globalAlpha=1;R(px,py,16,3,'#e6ebf0');R(px+15,py+1,3,2,'#e6ebf0');R(px+2,py-3,3,3,'#e6ebf0');R(px+6,py+2,6,2,'#b8c0ca');for(let k=0;k<4;k++)R(px+4+k*3,py,1,1,'#5a7a9a');if(Math.floor(t*2)%2)R(px+8,py+4,1,1,'#ff4a4a')}
+ // twinkling stars + shooting star + satellite
+ if(sy<gy-600){for(let i=0;i<40;i++){const x=(i*97)%W,y=40+((i*233)%560);if(Math.sin(t*2+i*1.7)>.6)R(x,y,1,1,'#ffffff')}
+  shoot.next-=dt;if(shoot.next<=0&&shoot.l<=0){shoot.l=1;shoot.x=Math.random()*W*.6;shoot.y=40+Math.random()*300}if(shoot.l>0){shoot.l-=dt*1.4;shoot.x+=dt*160;shoot.y+=dt*60;for(let k=0;k<10;k++){X.globalAlpha=shoot.l*(1-k/10);R(shoot.x-k*3,shoot.y-k,2,1,'#ffffff')}X.globalAlpha=1;if(shoot.l<=0)shoot.next=4+Math.random()*8}
+  const satx=(t*8)%(W+20)-10;R(satx,120,3,2,'#c8d0da');R(satx-3,120,2,2,'#4a78b0');R(satx+4,120,2,2,'#4a78b0');if(Math.floor(t*2)%2)R(satx+1,119,1,1,'#ff4a4a')}
+ // floating score text
+ X.font='8px "Press Start 2P",monospace';X.textAlign='center';for(const f of floats){f.l-=dt*.6;f.y-=dt*22;X.globalAlpha=Math.max(0,f.l);X.fillStyle='#000';X.fillText(f.txt,f.x+1,f.y-sy+1);X.fillStyle=f.c;X.fillText(f.txt,f.x,f.y-sy)}X.globalAlpha=1;floats=floats.filter(f=>f.l>0)}
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
+ if(ch.tw){const p=Math.min(1,(now-ch.tw.t0)/ch.tw.d),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;ch.wy=ch.tw.a+(ch.tw.b-ch.tw.a)*e;ch.walk+=dt*10;if(p>=1)ch.tw=null}
+ if(mode2==='title'){AT=H*.38;camT=H*.24}else{AT=H*.24;camT=ch.wy}
+ A+=(AT-A)*Math.min(1,dt*3);cam+=(camT-cam)*Math.min(1,dt*(mode2==='title'?2:5));
+ let sy=Math.round(TOP-cam-A);sy=Math.max(0,Math.min(WH-H,sy));
+ let ox=0;if(shake>0){shake-=dt;ox=Math.round((Math.random()-.5)*4)}
+ X.setTransform(1,0,0,1,ox,0);X.drawImage(WORLD,0,sy,W,Math.min(H,WH-sy),0,0,W,Math.min(H,WH-sy));
+ const R=(a,b,w,h,c)=>{X.fillStyle=c;X.fillRect(Math.round(a),Math.round(b-sy),w,h)};const gy=TOP;
+ // drifting clouds
+ for(const c of clouds){c.x+=c.v*dt;if(c.x>W+40)c.x=-c.w-20;const yy=c.y-sy;if(yy<-30||yy>H+30)continue;for(let i=0;i<c.w/8;i++){const px=c.x+i*8,rad=6+((i*7)%5);for(let dy=-rad;dy<=rad;dy++){const hw=Math.floor(Math.sqrt(rad*rad-dy*dy));X.fillStyle=dy<-rad+2?'#7ea6cd':'#5a84b0';X.fillRect(Math.round(px-hw),Math.round(yy+dy),hw*2,1)}}}
+ // water shimmer
+ for(let i=0;i<10;i++){const x=((i*W/10)+t*(6+i%3*3))%W;R(x,gy-30+(i%4)*6,5,1,'#6d9ccb')}
+ // crane load
+ if(!MED){const sw=Math.sin(t*1.3)*3,hx=CR+76,ht=gy-186,ly=gy-120+Math.sin(t*.5)*6;X.fillStyle='#c8d6e8';X.fillRect(Math.round(hx),ht-sy,1,Math.round(ly-ht));R(hx+sw-1,ly,3,2,'#c8d6e8');R(hx+sw-14,ly+2,1,4,'#c8d6e8');R(hx+sw+14,ly+2,1,4,'#c8d6e8');R(hx+sw-16,ly+6,33,5,'#3b4a5c');R(hx+sw-16,ly+6,33,1,'#6b7f97');}
+ // trolley on tower crane
+ if(!MED)R(T+40+Math.sin(t*.4)*30,gy-994,4,3,'#2f4a66');else{const l=4+Math.abs(Math.sin(t*25))*14;R(T+18-l,gy-880-18,l*2,1,'#d9dde3');R(T-10,gy-880-14+(Math.floor(t*20)%2?-2:2),1,5,'#d9dde3')}
+ // beacon
+ if(Math.floor(t*1.2)%2===0){if(MED){R(T-6,gy-886,2,2,'#ff4a4a');R(T+48,gy-886,2,2,'#ff4a4a')}else R(T+21,gy-1005,2,2,'#ff4a4a');R(2+11,gy-262,2,2,'#ff4a4a')}
+ // cars
+ for(const c of cars){c.x+=c.v*dt;if(c.v>0&&c.x>W+30)c.x=-30;if(c.v<0&&c.x<-30)c.x=W+30;if(subj==='med'&&c===cars[0])amb(c.x,gy+8-sy,c.v,t);else car(c.x,(c.lane?gy+1:gy+8)-sy,c.v,c.col)}
+ // train
+ const tl=4*68,per=W+tl+260,tx=((t*55)%per)-tl;for(let i=0;i<4;i++){const x0=tx+i*68,yb=gy+163;if(x0>W||x0+64<0)continue;R(x0,yb-24,64,21,'#3d5670');R(x0+2,yb-26,60,2,'#55708f');R(x0,yb-24,64,1,'#6f8db0');for(let k=0;k<5;k++)R(x0+5+k*12,yb-19,8,6,'#e7b55a');R(x0,yb-9,64,2,'#283a50');R(x0+30,yb-20,4,16,'#2c4058');R(x0+6,yb-3,6,3,'#151a22');R(x0+50,yb-3,6,3,'#151a22');if(i===3){R(x0+62,yb-16,2,3,'#ffe08a')}}
+ WORLD_LIFE(t,dt,sy,R);
+ // character + lift
+ const cxp=T+44,cyb=TOP-ch.wy;
+ if(ch.wy>2){R(cxp-6,cyb,18,2,'#8a9bb0');R(cxp-6,cyb-16,1,16,'#6f7f93');R(cxp+11,cyb-16,1,16,'#6f7f93');R(cxp-6,cyb-16,18,1,'#6f7f93');X.fillStyle='#6f7f93';X.fillRect(cxp+2,0,1,Math.max(0,cyb-16-sy))}
+ else{R(cxp-4,cyb,14,2,'#5b6f87')}
+ const bob=ch.tw?Math.floor(ch.walk)%2:Math.floor(t*2)%2===0?0:0,lg=ch.tw?Math.floor(ch.walk)%2:0;
+ R(cxp+1,cyb-13+bob,6,2,MED?'#1d2b4f':'#f2c94c');R(cxp,cyb-11+bob,8,1,MED?'#141e38':'#d9a640');R(cxp+2,cyb-10+bob,4,3,'#f0c8a0');R(cxp+5,cyb-9+bob,1,1,'#222');R(cxp+1,cyb-7+bob,6,4,MED?'#24345e':'#f08a3c');R(cxp+3,cyb-7+bob,2,4,MED?'#e02b3a':'#2f4f7f');R(cxp+1,cyb-5+bob,6,1,MED?'#d9e0ea':'#f08a3c');
+ R(cxp+2,cyb-3,2,3-lg,'#2f4f7f');R(cxp+4,cyb-3,2,2+lg,'#2f4f7f');R(cxp+2,cyb-1,2,1,'#3a2a1a');R(cxp+4,cyb-1,2,1,'#3a2a1a');
+ // sparks
+ for(const p of sparks){p.vy+=160*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt*.9;if(p.l>0)R(p.x,p.y,2,2,p.c)}sparks=sparks.filter(p=>p.l>0);
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+// ================= UI =================
+const UI=$('ui'),MOD=$('modal');let subj=LS.get('subj','eng')==='med'?'med':'eng',mode='daily',disc=DISC[LS.get('disc','mech')]?LS.get('disc','mech'):'mech',G=null,timerId=null,sample=undefined,aiOff=false,remoteOff=false,REMOTE=!window.claude&&location.protocol==='https:'&&!/\.pages\.dev$/.test(location.hostname)?'/api/judge':'',onEnter=null;const TIME=30;
+const ICON={flame:'<svg viewBox="0 0 8 8"><path fill="#ff8a3c" d="M3 0h1v1h1v2h1v1h1v3H6v1H2V7H1V4h1V2h1z"/><path fill="#ffd27a" d="M3 4h1v1h1v2H3z"/></svg>',
+ trophy:'<svg viewBox="0 0 8 8"><path fill="#ffd27a" d="M1 0h6v1h1v2H7v1H6v1H5v1h1v2H2V6h1V5H2V4H1V3H0V1h1zM1 1v2h1V1zM6 1v2h1V1z"/></svg>',
+ clock:'<svg viewBox="0 0 8 8"><path fill="#8fe3ff" d="M2 0h4v1h1v1h1v4H7v1H6v1H2V7H1V6H0V2h1V1h1zM2 1v1H1v4h1v1h4V6h1V2H6V1z"/><path fill="#8fe3ff" d="M4 2h1v2h1v1H4z"/></svg>',
+ gear:'<svg viewBox="0 0 8 8" width="14" height="14"><path fill="currentColor" d="M3 0h2v1h1v1h1v1h1v2H7v1H6v1H5v1H3V7H2V6H1V5H0V3h1V2h1V1h1zM3 3v2h2V3z"/></svg>',
+ cal:'<svg viewBox="0 0 8 8" width="14" height="14"><path fill="currentColor" d="M0 1h8v7H0zM1 3v4h6V3zM2 0h1v2H2zM5 0h1v2H5zM2 4h1v1H2zM4 4h1v1H4z"/></svg>',
+ inf:'<svg viewBox="0 0 10 6" width="18" height="12"><path fill="currentColor" d="M1 1h2v1h1v1h2V2h1V1h2v1h1v2H9v1H7V4H6V3H4v1H3v1H1V4H0V2h1zM1 2v2h2V2zM7 2v2h2V2z"/></svg>',
+ cross:'<svg class="flag" viewBox="0 0 8 8"><path fill="#ff8f8f" d="M3 0h2v3h3v2H5v3H3V5H0V3h3z"/></svg>',
+ flag:'<svg class="flag" viewBox="0 0 8 8"><path fill="#ffd27a" d="M1 0h1v8H1zM2 1h5v1H6v1h1v1H2z"/></svg>'};
+const SK=()=>subj==='med'?'statsM':'stats',DK=d=>(subj==='med'?'dayM_':'day_')+(d||today());
+function stats(){const st=LS.get(SK(),{streak:0,last:null,best:0});const s=(st.last===today()||st.last===yday())?st.streak:0;return{streak:s,best:st.best}}
+function resetIn(){const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);const d=m-n;return Math.floor(d/36e5)+'h '+Math.floor(d%36e5/6e4)+'m'}
+function title(){if(MED!==(subj==='med')){MED=subj==='med';ALT[6][1]=MED?878:930;document.body.classList.toggle('med',MED);build()}clearInterval(timerId);document.body.classList.remove('play');setView('title');onEnter=null;
+ if(subj==='med'&&mode==='disc')mode='daily';if(subj==='eng'&&mode==='scen')mode='daily';const done=mode==='daily'&&LS.get(DK(),null);const st=stats();
+ tweenTo(0,1600);
+ UI.innerHTML=`<div class="title"><div class="ttop"><div class="badge px">${mode==='daily'?'DAILY CHALLENGE · NO. '+String(dayNo()).padStart(3,'0'):mode==='disc'?'MY DISCIPLINE · '+DISC[disc][0].toUpperCase():mode==='scen'?'SCENARIOS · CALL BY CALL':'UNLIMITED · FREE CLIMB'}</div>
+ <h1>${subj==='med'?'CODE&nbsp;BLUE':'OVERBUILT'}</h1><div class="sub">${subj==='med'?'THE EMT EDITION':'THE DAILY BUILD'}</div><div class="tag">${subj==='med'?'Seven EMT prompts. Deeper cuts climb higher.':'Seven engineering prompts. Deeper cuts build higher.'}</div></div><div></div>
+ <div><div class="tmid"><div class="modes subj"><button id="sE" aria-pressed="${subj==='eng'}">Engineering</button><button id="sM" aria-pressed="${subj==='med'}">Medical</button></div><div class="modes"><button id="mD" aria-pressed="${mode==='daily'}">${ICON.cal} Daily</button><button id="mU" aria-pressed="${mode==='unl'}">${ICON.inf} Unlimited</button>${subj==='eng'?`<button id="mM" aria-pressed="${mode==='disc'}">${ICON.gear} My discipline</button>`:`<button id="mS" aria-pressed="${mode==='scen'}">${ICON.cross.replace('class="flag"','width="14" height="14"')} Scenarios</button>`}</div>
+ ${mode==='disc'?`<div class="modes discs">${Object.entries(DISC).map(([k,v])=>`<button data-d="${k}" aria-pressed="${disc===k}">${v[0]}</button>`).join('')}</div>`:''}
+ <button class="big" id="go"><span class="tri"></span>${done?'VIEW REPORT':'START SHIFT'}</button><div class="note">${ICON.clock.replace('<svg','<svg width="14" height="14"')} ${TIME} seconds per prompt</div></div>
+ <div class="stats"><div class="stat">${ICON.flame}<div><small>DAILY STREAK</small><b>${st.streak} day${st.streak===1?'':'s'}</b></div></div><div class="stat">${ICON.trophy}<div><small>BEST ASCENT</small><b>${st.best.toLocaleString()} m</b></div></div><div class="stat">${ICON.clock}<div><small>DAILY RESET IN</small><b id="rs">${resetIn()}</b></div></div><div class="stat"><div><small>CLAUDE JUDGE</small><b id="cj">${cjText()}</b></div></div></div></div></div>`;
+ $('mD').onclick=()=>{SFX.click();mode='daily';title()};$('mU').onclick=()=>{SFX.click();mode='unl';title()};if($('mM'))$('mM').onclick=()=>{SFX.click();mode='disc';title()};if($('mS'))$('mS').onclick=()=>{SFX.click();mode='scen';title()};$('sE').onclick=()=>{SFX.click();subj='eng';LS.set('subj',subj);title()};$('sM').onclick=()=>{SFX.click();subj='med';LS.set('subj',subj);title()};
+ document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{SFX.click();disc=b.dataset.d;LS.set('disc',disc);title()});
+ $('go').onclick=()=>{SFX.click();if(done){G=done;setView('game');ch.wy=alt2y(G.score*10);report()}else start()};onEnter=()=>$('go').click()}
+setInterval(()=>{const e=$('rs');if(e)e.textContent=resetIn()},30000);
+function start(){warmUp();if(subj==='med'&&mode==='disc')mode='unl';const pool=P.filter(p=>p.sub===(mode==='scen'?'scen':subj));const r=mode==='daily'?rng(hash('ob'+(subj==='med'?'med':'')+today())):rng(Date.now());G={mode,date:today(),no:dayNo(),disc:mode==='disc'?disc:null,sub:subj,ps:(mode==='daily'?pick(r,null,pool):mode==='unl'?pick(r,subj==='med'?'seenM':'seen',pool):mode==='scen'?pick(r,'seenS',pool,[[1,1],[2,2],[3,4]]):pick(r,'seen_'+disc,discPool(disc))).map(p=>p.id),res:[],i:0,score:0};
+ document.body.classList.add('play');setView('game');SFX.down();tweenTo(alt2y(0),1500);setTimeout(ask,900)}
+function hud(){const m=G.score*10;return `<div class="hud"><div><small>ALTITUDE</small><b>${m.toLocaleString()} M</b></div><div><small>${lvl(m).toUpperCase()}</small><div class="pips">${G.ps.map((_,i)=>`<i class="${i<=G.i?'on':''}"></i>`).join('')}</div><div class="pr">PROMPT ${Math.min(G.i+1,7)} / 7</div></div><div><small>SCORE</small><b>${G.score} / 700</b></div></div>
+ <div class="gauge">${[7000,4500,3000,1800,1000,400,0].map((v,i)=>`<div style="top:${i/6*100}%">${v.toLocaleString()}</div>`).join('')}<div class="mk" style="top:${gpos(m)}%"></div></div>`}
+function gpos(m){const st=[7000,4500,3000,1800,1000,400,0];for(let i=0;i<6;i++)if(m>=st[i+1]){return (i+(st[i]-m)/(st[i]-st[i+1]))/6*100}return 100}
+function ask(){const p=P[G.ps[G.i]];const TT=p.scen?60:TIME;let left=TT,busy=false,lastSec=TT,ctl=null;onEnter=null;
+ UI.innerHTML=hud()+`<div class="stage"><div class="tmr" id="tmr"><b id="ts">${TT}s</b><div class="bar"><span id="tb" style="width:100%"></span></div></div>
+ <div class="cat">${esc(p.cat.toUpperCase())}</div>${p.scen?`<div class="scn"><p>${esc(p.scen)}</p>${p.info?`<div class="vit">${p.info.split('|').map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}</div>`:''}<h2 class="q${p.scen?' qs':''}">${esc(p.q)}</h2>
+ <div class="frm"><input id="in" placeholder="${p.num?'Enter a number':'Type your answer'}" ${p.num?'inputmode="decimal"':''} maxlength="80" aria-label="Your answer" spellcheck="false" autocomplete="off" enterkeyhint="go"><button class="sb" id="sbm" type="button">Submit</button></div>
+ <button class="lnk" id="skip" type="button">Skip prompt</button><div class="chk hide" id="chk">${MED?'CALLING MEDICAL CONTROL…':'CHECKING WITH THE SITE ENGINEER…'}</div></div>`;
+ const inp=$('in');inp.focus();inp.oninput=()=>SFX.key();
+ clearInterval(timerId);timerId=setInterval(()=>{if(busy)return;left-=.25;const s=Math.ceil(Math.max(0,left));$('tb').style.width=Math.max(0,left/TT*100)+'%';$('ts').textContent=s+'s';
+  if(left<=5){$('tmr').classList.add('low');if(s<lastSec)SFX.tick()}lastSec=s;if(left<=0){if(ctl)ctl.abort();finish(null,'Out of time')}},250);
+ $('skip').onclick=()=>{SFX.click();if(ctl)ctl.abort();finish(null,'Skipped')};
+ const submit=async()=>{if(busy)return;const v=inp.value.trim();if(!v)return;SFX.submit();
+  if(p.num){const n=parseFloat(v.replace(/[^0-9.\-]/g,''));if(isNaN(n))return finish(null,'Not accepted',v,'ENTER A NUMBER');const[lo,hi]=p.num,dd=n<lo?lo-n:n>hi?n-hi:0;let t=dd===0?5:dd<=p.tol[0]?4:dd<=p.tol[1]?3:dd<=p.tol[2]?2:dd<=p.tol[3]?1:0;
+   const best=lo===hi?lo+p.unit:lo+'–'+hi+p.unit;if(!t)return finish(null,'Too far off',v,'BEST ANSWER: '+best);return finish({ans:{name:n+p.unit,tier:t},input:v,best})}
+  const m=match(p,v);if(m)return finish({ans:m,input:v});
+  if((sample&&!aiOff)||(REMOTE&&!remoteOff)){busy=true;inp.disabled=true;$('chk').classList.remove('hide');const me=G.i;ctl=new AbortController();const j=await judge(p,v,ctl.signal);busy=false;
+   if(G.i!==me||G.res.length>me)return;if(j.ok&&j.res)return finish(j.res);if(j.ok)return finish(null,'Not accepted',v,(MED?'MEDICAL CONTROL SAID NO':'THE SITE ENGINEER SAID NO'));if(!j.ok&&j.code!=='cancelled')return finish(null,'Not accepted',v,'CLAUDE CHECK FAILED: '+String(j.code).toUpperCase())}
+  finish(null,'Not accepted',v,'NOT ON THE LIST · CLAUDE JUDGE IS OFF')};
+ $('sbm').onclick=submit;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submit()}}}
+const cjText=()=>sample===undefined?'…':sample&&!aiOff?'ON':REMOTE&&!remoteOff?'SERVER':'OFF';const cjUp=()=>{const e=$('cj');if(e)e.textContent=cjText()};
+let warm=null;const HIDE=['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'];
+function warmUp(){if(!sample||aiOff||warm)return;warm=sample('Reply with the single word OK.',{modelTier:'quick',cache:{gcTime:86400000}}).catch(e=>{if(e&&HIDE.includes(e.code)){aiOff=true;cjUp()}})}
+async function judge(p,v,signal){const ck='ai3_'+(p.scen||'')+p.q+'_'+toks(v).join(' ');const c=LS.get(ck,undefined);if(c)return{ok:true,res:{ans:c.ans,input:v,ai:true}};
+ const known=p.ans.map(a=>a.name+' ('+a.tier+')').join('; ');
+ const prompt=p.scen?`You grade answers in an EMT scenario quiz. Score how close the player's answer is to the BEST answer, the way an EMT instructor would grade it under standard EMT-Basic training.
+Scenario: "${p.scen}"
+Question: "${p.q}"
+Graded answers (5 = best answer, lower = less ideal): ${known}
+Player's answer: "${v}"
+If it means the same as a listed answer, use that answer's exact name and grade. Otherwise grade it yourself: 5 = equivalent to the best answer; 4 = correct and nearly as good; 3 = reasonable but not the priority; 2 = partly relevant; 1 = barely relevant. Mark it invalid if it is wrong, harmful, outside EMT scope in a dangerous way, or nonsense. Accept misspellings and abbreviations.
+Reply with only JSON: {"valid": true or false, "name": "short name", "tier": 1-5}`:`You are the judge for an ${p.sub==='med'?'EMT / emergency medicine':'engineering'} trivia word game (like Krillion). The player types one answer to a prompt. Rarer valid answers score more.
+Prompt: "${p.q}"
+Answers already on the list, with rarity tier (1 = most people think of it, 5 = deep cut): ${known}
+Player's answer: "${v}"
+Judge the answer against the prompt AS LITERALLY WORDED, the way a fair, knowledgeable ${p.sub==='med'?'EMT instructor':'engineering professor'} would. The list is only a sample, so correct answers may be missing from it. Be generous with spelling, abbreviations, synonyms and phrasing, but strict about the category: the answer must genuinely be what the prompt asks for. An answer from a neighboring subject is invalid (for example, SSH is a networking protocol, so it is NOT an operating-systems term; a pump is not a valve). Example: for "a source of drag on an aircraft", a pitot tube, an antenna or a landing gear leg are all correct because they each create drag. Accept reasonable readings of the prompt (for example, a pregnancy complication that can turn into an emergency counts for a pregnancy-emergency prompt). Reject only answers that are clearly wrong, nonsense, a joke, or so vague they say nothing (like "stuff").
+If it is the same thing as a listed answer, use that answer's exact name and tier. Otherwise give a short name for it and a rarity tier, calibrated against the listed answers: if it is about as well known as the tier-2 answers, give 2; as obscure as the tier-5 answers, give 5. Judge rarity by how few ${p.sub==='med'?'EMT students':'engineering students'} would think to say it.
+Reply with only JSON: {"valid": true or false, "name": "short name", "tier": 1-5}`;
+ try{let r;
+  if(!(sample&&!aiOff)){const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),15000);signal&&signal.addEventListener('abort',()=>ctl.abort());
+   const res=await fetch(REMOTE,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q:p.q,answer:v,known}),signal:ctl.signal});clearTimeout(tm);
+   if(!res.ok||!(res.headers.get('content-type')||'').includes('json')){if(res.status===404||res.status===405)remoteOff=true;return{ok:false,code:'server '+res.status}}r=await res.json();if(r.error)return{ok:false,code:String(r.error)}}
+  else{const t=(await sample(prompt,{modelTier:'quick',signal})).text;const i=t.indexOf('{'),j=t.lastIndexOf('}');r=JSON.parse(t.slice(i,j+1))}
+  if(!r||!r.valid)return{ok:true,res:null};
+  const nm=String(r.name||v).slice(0,60),kn=match(p,nm),tier=Math.min(5,Math.max(1,parseInt(r.tier)||2));
+  const ans=kn&&toks(kn.name).join('')===toks(nm).join('')?kn:{name:nm,tier,ai:true};LS.set(ck,{ans});return{ok:true,res:{ans,input:v,ai:true}}}
+ catch(e){console.warn('Claude check failed',e);if(e&&HIDE.includes(e.code)){aiOff=true;cjUp()}return{ok:false,code:(e&&e.code)||(e&&e.name==='SyntaxError'?'bad reply':'error')}}}
+function finish(hit,why,raw,note){clearInterval(timerId);const p=P[G.ps[G.i]];
+ const r=hit?{id:p.id,input:hit.input,name:hit.ans.name,tier:hit.ans.tier,pts:TIERS[hit.ans.tier].p,ai:!!hit.ai}:{id:p.id,input:raw||'',name:null,tier:0,pts:0,why};
+ G.res.push(r);G.score+=r.pts;
+ if(r.tier){SFX.good(r.tier);floats.push({txt:'+'+r.pts,x:T+48,y:TOP-ch.wy-22,l:1.4,c:MED?'#ff8f8f':'#ffd27a'});spark(8+r.tier*6,r.tier>=4?['#ffd27a','#fff','#ff8a3c']:['#ffd27a','#8fe3ff'])}else{why==='Out of time'?SFX.time():SFX.bad();shake=.35}
+ const deep=p.ans.filter(a=>a.tier===5&&a.name!==r.name),dc=p.scen?(p.num?null:(r.tier===5?null:p.ans.find(a=>a.tier===5).name)):deep.length?deep[Math.floor(Math.random()*deep.length)].name:null;
+ const typed=r.name&&r.input&&toks(r.input).join('')!==toks(r.name).join('');
+ UI.innerHTML=hud()+`<div class="stage" style="top:30vh">${r.tier?(MED?ICON.cross:ICON.flag):''}<div class="tier ${r.tier?'':'bad'}">${r.tier?TIERS[r.tier].n.toUpperCase():esc(why.toUpperCase())}</div>
+ ${r.name?`<div class="ans">${esc(cap(r.name))}${typed?` <span>you typed “${esc(r.input)}”</span>`:''}</div>`:r.input?`<div class="ans">“${esc(r.input)}”</div>`:''}
+ <div class="pts">+${r.pts} pts · +${r.pts*10} m</div>${r.ai?`<div class="ai">${MED?'APPROVED BY MEDICAL CONTROL':'APPROVED BY THE SITE ENGINEER'}</div>`:''}${note?`<div class="ai" style="color:#ff8f8f">${esc(note)}</div>`:''}
+ ${dc?`<div class="top">${p.scen?'BEST ANSWER':'A TOP ANSWER'}<em>${esc(cap(dc))}</em></div>`:''}${hit&&hit.best&&r.tier<5?`<div class="top">BEST ANSWER<em>${esc(hit.best)}</em></div>`:''}${p.num?'':'<button class="lnk" id="all">See accepted answers</button>'}</div>
+ <button class="asc" id="asc">${G.i<6?'ASCEND':'FINISH SHIFT'}</button>`;
+ if($('all'))$('all').onclick=()=>{SFX.click();modal(`<h2>Accepted answers <button class="x" id="mx" aria-label="Close">✕</button></h2><p>${esc(p.q)}</p><div class="tl">${[5,4,3,2,1].map(t=>`<div><b style="color:${['','#c8d6e8','#8fe3ff','#9fd38a','#c99bff','#ffd27a'][t]}">${TIERS[t].n.toUpperCase()}</b> ${p.ans.filter(a=>a.tier===t).map(a=>a.name===r.name?`<mark>${esc(cap(a.name))}</mark>`:esc(cap(a.name))).join(' · ')}</div>`).join('')}</div>`)};
+ let gone=false;const go=()=>{if(gone)return;gone=true;onEnter=null;SFX.click();const L0=lvl((G.score-r.pts)*10),L1=lvl(G.score*10);if(r.pts){SFX.up();tweenTo(alt2y(G.score*10),1500)}if(L1!==L0)setTimeout(()=>{const d=document.createElement('div');d.className='lvlup';d.textContent=L1.toUpperCase();document.body.appendChild(d);SFX.fan();spark(30,MED?['#ff8f8f','#fff']:['#ffd27a','#fff','#8fe3ff']);setTimeout(()=>d.remove(),2200)},1300);G.i++;UI.innerHTML=hud();setTimeout(()=>{G.i<7?ask():end()},r.pts?1450:250)};
+ $('asc').onclick=go;setTimeout(()=>{onEnter=go},350);$('asc').focus()}
+function modal(html){MOD.innerHTML=`<div class="mod" id="mbg"><div class="box">${html}</div></div>`;const close=()=>{MOD.innerHTML=''};$('mbg').onclick=e=>{if(e.target.id==='mbg')close()};const x=$('mx');if(x)x.onclick=close}
+function end(){const m=G.score*10;if(G.mode==='daily'){LS.set(DK(G.date),G);const st=LS.get(SK(),{streak:0,last:null,best:0});if(st.last!==G.date){st.streak=st.last===yday()?st.streak+1:1;st.last=G.date}st.best=Math.max(st.best,m);LS.set(SK(),st)}
+ else{const st=LS.get(SK(),{streak:0,last:null,best:0});st.best=Math.max(st.best,m);LS.set(SK(),st)}
+ SFX.fan();spark(40,['#ffd27a','#fff','#8fe3ff','#ff8a3c']);report()}
+function report(){document.body.classList.add('play');const m=G.score*10;UI.innerHTML=hud();onEnter=null;
+ MOD.innerHTML=`<div class="mod"><div class="box rep"><div class="eb">${G.mode==='daily'?'DAILY #'+G.no:G.mode==='disc'?DISC[G.disc][0].toUpperCase():'UNLIMITED'} · SHIFT COMPLETE</div><h3>${G.sub==='med'?'YOUR PATIENT CARE REPORT':'YOUR ENGINEERING REPORT'}</h3><div class="m">${m.toLocaleString()} <span>m</span></div><p>${G.score} / 700 points · ${lvl(m)}</p>
+ <details><summary>Review your seven prompts</summary>${G.res.map((r,i)=>`<div class="rr"><div>${i+1}. ${esc(P[r.id].q)}</div><b>+${r.pts}</b><span style="color:${r.tier?'#ffd27a':'#ff8f8f'}">${r.name?esc(cap(r.name))+' · '+TIERS[r.tier].n:esc(r.why)+(r.input?' — “'+esc(r.input)+'”':'')}</span></div>`).join('')}</details>
+ <div class="btns"><button class="pri" id="again">${G.mode==='daily'?'Play unlimited':'New run'}</button><button id="copy">Copy result</button><button id="back">Back to title</button></div></div></div>`;
+ $('again').onclick=()=>{SFX.click();MOD.innerHTML='';mode=G.mode==='daily'?'unl':G.mode;if(G.disc)disc=G.disc;start()};
+ $('back').onclick=()=>{SFX.click();MOD.innerHTML='';title()};
+ $('copy').onclick=async()=>{const bars='▁▂▄▅▇█';const txt=`${G.sub==='med'?'CODE BLUE':'OVERBUILT'} ${G.mode==='daily'?'#'+G.no:G.mode==='disc'?DISC[G.disc][0]:'Unlimited'}\n${m.toLocaleString()} m · ${G.score}/700 · ${lvl(m)}\n${G.res.map(r=>r.tier?bars[r.tier]:'·').join('')}`;
+  try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied!'}catch(e){$('copy').textContent='Copy failed'}SFX.click()}}
+// top controls
+$('bSnd').onclick=()=>{muted=!muted;LS.set('mute',muted);sndIcon();if(!muted)SFX.click()};sndIcon();
+$('bMenu').onclick=()=>{SFX.click();$('menu').classList.toggle('hide')};
+$('menu').onclick=e=>{const a=e.target.dataset.a;if(!a)return;$('menu').classList.add('hide');MOD.innerHTML='';
+ if(a==='reset'){[SK(),DK()].forEach(k=>{try{localStorage.removeItem('ob_'+k)}catch(x){}});mode='daily';title()}
+ else{mode=a==='unl'?'unl':'daily';if(a==='unl'&&G&&!LS.get('day_'+today(),null)){} title()}};
+addEventListener('keydown',e=>{if(e.key==='Enter'&&onEnter&&!MOD.innerHTML&&!['INPUT','BUTTON','SUMMARY'].includes(document.activeElement?.tagName)){e.preventDefault();onEnter()}if(e.key==='Escape')MOD.innerHTML=''});
+title();
+if(window.claude?.use)window.claude.use('sample').then(s=>{sample=s;cjUp();if(!s)console.warn('Claude checks unavailable in this view')}).catch(e=>{sample=null;cjUp();console.warn('sample load failed',e)});else{sample=null;cjUp()}
+}
+</script>
+</body>
+</html>
