@@ -301,7 +301,7 @@ const BANK4=[
 ['Biomedical',2,'Name a property a biomaterial needs to have.','biocompatibility~1;strength~1;corrosion resistance~2;non toxic~2;wear resistance~3;fatigue resistance~3;biodegradability~3;sterilizable~3;stiffness matching~4;osseointegration~4;hemocompatibility~5'],
 ['Biomedical',3,'Name a biomechanics concept or measurement.','gait~2;range of motion~2;muscle force~2;kinematics~2;joint torque~3;ground reaction force~3;center of mass~3;bone density~3;kinetics~3;stress shielding~4;viscoelasticity~4;inverse dynamics~5'],
 ['Biomedical',1,'Name a way to sterilize medical equipment.','autoclave~1;alcohol~1;steam~2;uv light~2;bleach~2;ethylene oxide~3;gamma radiation~3;hydrogen peroxide~3;dry heat~3;electron beam~4;filtration~4'],
-['Biomedical',3,'Name a regulatory term for medical devices.','fda approval~1;clinical trial~1;class i|class ii|class iii~2;510k~3;pma|premarket approval~3;ce mark~3;iso 13485~4;design controls~4;de novo~4;iso 10993|biocompatibility testing~4;iso 14971|risk management~5'],
+['Biomedical',3,'Name a regulatory term for medical devices.','fda approval~1;clinical trial~1;class i|class ii|class iii~2;510k|510 k|premarket notification~3;pma|premarket approval~3;ce mark~3;iso 13485~4;design controls~4;de novo~4;iso 10993|biocompatibility testing~4;iso 14971|risk management~5'],
 ['Chemical',1,'Name a common industrial chemical.','sulfuric acid~1;ammonia~1;chlorine~1;hydrochloric acid~1;ethanol~1;sodium hydroxide|lye~2;ethylene~2;methanol~2;nitric acid~2;hydrogen peroxide~2;acetone~2;sodium chloride~2;nitrogen~2;benzene~3;propylene~3'],
 ['Chemical',1,'Name a piece of equipment in a chemical plant.','reactor~1;distillation column~1;heat exchanger~1;pump~1;tank~1;valve~1;compressor~2;boiler~2;cooling tower~2;separator~2;filter~2;condenser~2;mixer~2;evaporator~3;crystallizer~3;dryer~3;scrubber~3;flare~3;cyclone~3;centrifuge~3'],
 ['Chemical',2,'Name a catalyst or type of catalysis.','enzyme~1;catalytic converter~2;platinum~2;zeolite~3;homogeneous~3;heterogeneous~3;nickel~3;palladium~3;iron~3;acid catalyst~3;photocatalyst~4;ziegler natta~5']
@@ -895,7 +895,8 @@ function match(p,input){const t=toks(input);if(!t.length)return null;const c=t.j
  for(const a of p.ans)for(const k of a.keys){let sc=0;
   if(k.c===c)sc=100;else if(k.s===s)sc=95;
   else if(rc===k.r)sc=90;
-  else{const tol=c.length>=14?3:c.length>=8?2:c.length>=5?1:0,rt=rc.length>=5?Math.max(1,Math.floor(rc.length*.3)):0;if(tol&&lev(c,k.c)<=tol)sc=80;else if(rt&&k.r.length>=5&&lev(rc,k.r)<=rt)sc=70;
+  else{const tol=c.length>=14?3:c.length>=8?2:c.length>=5?1:0,rt=rc.length>=5?Math.max(1,Math.floor(rc.length*.3)):0;const tw=(a2,b2)=>{const L=Math.max(a2.length,b2.length);return a2===b2||(L>=4&&lev(a2,b2)<=(L>=10?2:1))};if(tol&&(t.length===1&&k.t.length===1?lev(c,k.c)<=tol:k.t.length===t.length&&k.t.every((x,i)=>tw(t[i],x))))sc=80;else if(rt&&k.r.length>=5&&k.t.length===t.length&&k.t.every((x,i)=>{const a2=root(t[i]),b2=root(x);return a2===b2||(Math.min(a2.length,b2.length)>=4&&lev(a2,b2)<=Math.max(1,Math.floor(Math.max(a2.length,b2.length)*.3)))}))sc=70;
+   else if(k.c.length>=4&&c.length>k.c.length&&(c.startsWith(k.c)||c.endsWith(k.c))){sc=38+k.c.length/100}
    else if(k.c.length>=3&&t.length>k.t.length){for(let i=0;i+k.t.length<=t.length;i++)if(k.t.every((x,j)=>x===t[i+j]||(x.length>=5&&lev(x,t[i+j])<=1))){sc=40+k.c.length/100;break}}}
   if(sc>bs){bs=sc;best=a}}
  return best}
