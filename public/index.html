@@ -933,7 +933,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 // ================= UI =================
-const UI=$('ui'),MOD=$('modal');let subj=LS.get('subj','eng')==='med'?'med':'eng',mode='daily',disc=DISC[LS.get('disc','mech')]?LS.get('disc','mech'):'mech',G=null,timerId=null,sample=undefined,aiOff=false,remoteOff=false,REMOTE=!window.claude&&location.protocol==='https:'&&!/\.pages\.dev$/.test(location.hostname)?'/api/judge':'',onEnter=null;const TIME=30;
+const UI=$('ui'),MOD=$('modal');let remoteReady=false,tsWidget=null,subj=LS.get('subj','eng')==='med'?'med':'eng',mode='daily',disc=DISC[LS.get('disc','mech')]?LS.get('disc','mech'):'mech',G=null,timerId=null,sample=undefined,aiOff=false,remoteOff=false,REMOTE=!window.claude&&location.protocol==='https:'&&!/\.pages\.dev$/.test(location.hostname)?'/api/judge':'',onEnter=null;const TIME=30;
 const ICON={flame:'<svg viewBox="0 0 8 8"><path fill="#ff8a3c" d="M3 0h1v1h1v2h1v1h1v3H6v1H2V7H1V4h1V2h1z"/><path fill="#ffd27a" d="M3 4h1v1h1v2H3z"/></svg>',
  trophy:'<svg viewBox="0 0 8 8"><path fill="#ffd27a" d="M1 0h6v1h1v2H7v1H6v1H5v1h1v2H2V6h1V5H2V4H1V3H0V1h1zM1 1v2h1V1zM6 1v2h1V1z"/></svg>',
  clock:'<svg viewBox="0 0 8 8"><path fill="#8fe3ff" d="M2 0h4v1h1v1h1v4H7v1H6v1H2V7H1V6H0V2h1V1h1zM2 1v1H1v4h1v1h4V6h1V2H6V1z"/><path fill="#8fe3ff" d="M4 2h1v2h1v1H4z"/></svg>',
@@ -976,11 +976,11 @@ function ask(){const p=P[G.ps[G.i]];const TT=p.scen?60:TIME;let left=TT,busy=fal
   if(p.num){const n=parseFloat(v.replace(/[^0-9.\-]/g,''));if(isNaN(n))return finish(null,'Not accepted',v,'ENTER A NUMBER');const[lo,hi]=p.num,dd=n<lo?lo-n:n>hi?n-hi:0;let t=dd===0?5:dd<=p.tol[0]?4:dd<=p.tol[1]?3:dd<=p.tol[2]?2:dd<=p.tol[3]?1:0;
    const best=lo===hi?lo+p.unit:lo+'–'+hi+p.unit;if(!t)return finish(null,'Too far off',v,'BEST ANSWER: '+best);return finish({ans:{name:n+p.unit,tier:t},input:v,best})}
   const m=match(p,v);if(m)return finish({ans:m,input:v});
-  if((sample&&!aiOff)||(REMOTE&&!remoteOff)){busy=true;inp.disabled=true;$('chk').classList.remove('hide');const me=G.i;ctl=new AbortController();const j=await judge(p,v,ctl.signal);busy=false;
+  if((sample&&!aiOff)||(REMOTE&&!remoteOff&&remoteReady)){busy=true;inp.disabled=true;$('chk').classList.remove('hide');const me=G.i;ctl=new AbortController();const j=await judge(p,v,ctl.signal);busy=false;
    if(G.i!==me||G.res.length>me)return;if(j.ok&&j.res)return finish(j.res);if(j.ok)return finish(null,'Not accepted',v,(MED?'MEDICAL CONTROL SAID NO':'THE SITE ENGINEER SAID NO'));if(!j.ok&&j.code!=='cancelled')return finish(null,'Not accepted',v,'CLAUDE CHECK FAILED: '+String(j.code).toUpperCase())}
   finish(null,'Not accepted',v,'NOT ON THE LIST · CLAUDE JUDGE IS OFF')};
  $('sbm').onclick=submit;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submit()}}}
-const cjText=()=>sample===undefined?'…':sample&&!aiOff?'ON':REMOTE&&!remoteOff?'SERVER':'OFF';const cjUp=()=>{const e=$('cj');if(e)e.textContent=cjText()};
+const cjText=()=>sample&&!aiOff?'ON':REMOTE&&!remoteOff?(remoteReady?'ON':'…'):sample===undefined?'…':'OFF';const cjUp=()=>{const e=$('cj');if(e)e.textContent=cjText()};
 let warm=null;const HIDE=['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'];
 function warmUp(){if(!sample||aiOff||warm)return;warm=sample('Reply with the single word OK.',{modelTier:'quick',cache:{gcTime:86400000}}).catch(e=>{if(e&&HIDE.includes(e.code)){aiOff=true;cjUp()}})}
 async function judge(p,v,signal){const ck='ai3_'+(p.scen||'')+p.q+'_'+toks(v).join(' ');const c=LS.get(ck,undefined);if(c)return{ok:true,res:{ans:c.ans,input:v,ai:true}};
@@ -1000,7 +1000,7 @@ If it is the same thing as a listed answer, use that answer's exact name and tie
 Reply with only JSON: {"valid": true or false, "name": "short name", "tier": 1-5}`;
  try{let r;
   if(!(sample&&!aiOff)){const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),15000);signal&&signal.addEventListener('abort',()=>ctl.abort());
-   const res=await fetch(REMOTE,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q:p.q,answer:v,known}),signal:ctl.signal});clearTimeout(tm);
+   const res=await fetch(REMOTE,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q:p.q,scen:p.scen||'',answer:v,known,sub:p.sub}),signal:ctl.signal});clearTimeout(tm);if(res.status===401){remoteReady=false;cjUp();remoteSession();return{ok:false,code:'session expired, try again'}}if(res.status===429)return{ok:false,code:'slow down'};
    if(!res.ok||!(res.headers.get('content-type')||'').includes('json')){if(res.status===404||res.status===405)remoteOff=true;return{ok:false,code:'server '+res.status}}r=await res.json();if(r.error)return{ok:false,code:String(r.error)}}
   else{const t=(await sample(prompt,{modelTier:'quick',signal})).text;const i=t.indexOf('{'),j=t.lastIndexOf('}');r=JSON.parse(t.slice(i,j+1))}
   if(!r||!r.valid)return{ok:true,res:null};
@@ -1041,6 +1041,12 @@ $('menu').onclick=e=>{const a=e.target.dataset.a;if(!a)return;$('menu').classLis
  else{mode=a==='unl'?'unl':'daily';if(a==='unl'&&G&&!LS.get('day_'+today(),null)){} title()}};
 addEventListener('keydown',e=>{if(e.key==='Enter'&&onEnter&&!MOD.innerHTML&&!['INPUT','BUTTON','SUMMARY'].includes(document.activeElement?.tagName)){e.preventDefault();onEnter()}if(e.key==='Escape')MOD.innerHTML=''});
 title();
+function remoteSession(){if(!window.turnstile||tsWidget===null)return;try{turnstile.reset(tsWidget)}catch(e){}}
+async function remoteInit(){try{const c=await fetch('/api/config').then(r=>r.ok?r.json():null);if(!c||!c.enabled){remoteOff=true;cjUp();return}
+ const box=document.createElement('div');box.style.cssText='position:fixed;bottom:12px;right:12px;z-index:20';document.body.appendChild(box);
+ window.obTs=()=>{tsWidget=turnstile.render(box,{sitekey:c.siteKey,appearance:'interaction-only',callback:async tok=>{const r=await fetch('/api/session',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:tok})});remoteReady=r.ok;if(!r.ok&&r.status===403)remoteOff=true;cjUp()},'error-callback':()=>{remoteReady=false;cjUp()},'expired-callback':()=>{remoteReady=false;cjUp();remoteSession()}})};
+ const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=obTs&render=explicit';sc.async=true;document.head.appendChild(sc)}catch(e){remoteOff=true;cjUp()}}
+if(REMOTE)remoteInit();
 if(window.claude?.use)window.claude.use('sample').then(s=>{sample=s;cjUp();if(!s)console.warn('Claude checks unavailable in this view')}).catch(e=>{sample=null;cjUp();console.warn('sample load failed',e)});else{sample=null;cjUp()}
 }
 </script>
