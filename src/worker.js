@@ -328,7 +328,7 @@ export class Room extends DurableObject {
   fixHost() { const on = this.online(); if (!this.s.host || !on.has(this.s.host)) this.s.host = [...on][0] || null; }
   state() {
     const on = this.online(), s = this.s;
-    return { t: 'state', host: s.host, phase: s.phase, round: s.round, game: s.game, players: Object.entries(s.players).map(([id, p]) => ({ id, ...p, on: on.has(id) })) };
+    return { t: 'state', host: s.host, pick: s.pick || '', phase: s.phase, round: s.round, game: s.game, players: Object.entries(s.players).map(([id, p]) => ({ id, ...p, on: on.has(id) })) };
   }
   // Push to sockets; one-off events (go/left) are also logged for polling clients.
   bcast(o) {
@@ -366,6 +366,7 @@ export class Room extends DurableObject {
       for (const [id, q] of Object.entries(s.players)) Object.assign(q, { score: 0, i: 0, leaves: 0, done: false, inRound: on.has(id) });
       this.bcast({ t: 'go', game: s.game }); await this.save(); this.bcast(this.state()); return;
     }
+    if (m.t === 'pick' && me === s.host) { s.pick = String(m.label || '').slice(0, 48); await this.save(); this.bcast(this.state()); return; }
     if (m.t === 'prog' && s.phase === 'play' && p.inRound) {
       p.score = Math.max(0, Math.min(700, parseInt(m.score) || 0)); p.i = Math.max(0, Math.min(7, parseInt(m.i) || 0)); p.done = !!m.done;
       if (Object.values(s.players).filter(q => q.inRound).every(q => q.done)) s.phase = 'lobby';
