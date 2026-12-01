@@ -255,6 +255,8 @@ async function joinRoom(req, env) {
   const g = await gate(req, env); if (g) return g;
   const { code } = await req.json().catch(() => ({}));
   if (!/^[A-Z2-9]{6}$/.test(String(code))) return json({ error: 'bad_code' }, 400);
+  const ex = await env.ROOMS.get(env.ROOMS.idFromName(code)).fetch('https://do/exists').then(r => r.json()).catch(() => ({}));
+  if (!ex.exists) return json({ error: 'no_such_room' }, 404);
   return json({ ticket: await roomTicket(env, code) });
 }
 // The socket carries a signed room ticket (got over a normal session-checked fetch),
@@ -298,6 +300,7 @@ export class Room extends DurableObject {
   async save() { await this.ctx.storage.put('s', this.s); }
   async fetch(req) {
     const s = await this.st();
+    if (new URL(req.url).pathname === '/exists') return json({ exists: Object.keys(s.players).length > 0 });
     // HTTP polling fallback for browsers/networks that block WebSockets.
     if (new URL(req.url).pathname.endsWith('/poll')) {
       const b = await req.json().catch(() => null);
