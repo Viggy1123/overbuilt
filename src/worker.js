@@ -123,7 +123,7 @@ async function judge(req, env, ctx) {
   const d = await r.json();
   const t = (d.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
   let out;
-  try { out = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch { out = { valid: false }; }
+  try { out = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch { console.error('unparseable reply', JSON.stringify(d).slice(0, 500)); return json({ error: 'bad_reply' }, 502); }
   const res = { valid: !!out.valid, name: String(out.name || answer).slice(0, 60), tier: Math.min(5, Math.max(1, parseInt(out.tier) || 2)) };
   ctx.waitUntil(caches.default.put(cacheKey, new Response(JSON.stringify(res), { headers: { 'cache-control': 'max-age=604800' } })));
   return json(res);
