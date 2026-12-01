@@ -135,8 +135,24 @@ body.med #shade{background:linear-gradient(transparent 0 30%,rgba(28,6,12,.55) 4
 .lvlup{position:fixed;left:50%;top:22vh;transform:translateX(-50%);z-index:9;font:400 clamp(18px,3.4vw,34px) "Press Start 2P";color:var(--gold);text-shadow:0 4px 0 #000,0 0 24px rgba(0,0,0,.6);pointer-events:none;animation:lvl 2.2s ease-out both;white-space:nowrap}
 .lvlup::before{content:"NOW ENTERING";display:block;font-size:.4em;text-align:center;margin-bottom:10px;color:#fff;letter-spacing:.2em}
 @keyframes lvl{0%{opacity:0;transform:translate(-50%,20px) scale(.6)}15%{opacity:1;transform:translate(-50%,0) scale(1.08)}25%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-20px)}}
+.vsbtn{background:#0d1626e6;border:2px solid var(--gold2);color:var(--gold);padding:8px 14px;font:700 12px "Silkscreen";letter-spacing:.06em}.vsbtn:hover{background:#15233a}
+.vsbar{position:fixed;top:64px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;z-index:4;pointer-events:none}
+.vsbar span{background:rgba(9,15,28,.85);border:2px solid var(--cyan);padding:4px 10px;font:700 12px "Silkscreen";color:var(--ink);white-space:nowrap}.vsbar span i{font-style:normal;color:var(--gold)}.vsbar span u{text-decoration:none;color:var(--red)}
+.toast{position:fixed;left:50%;top:16vh;transform:translateX(-50%);z-index:12;background:#1a0b0f;border:2px solid var(--red);color:#ffd0d0;padding:10px 16px;font:400 11px/1.6 "Press Start 2P";text-align:center;max-width:90vw;pointer-events:none;animation:tst 3s ease-out both}
+@keyframes tst{0%{opacity:0;transform:translate(-50%,-10px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+.cd{position:fixed;inset:0;display:grid;place-items:center;z-index:11;pointer-events:none;font:400 clamp(60px,14vw,140px) "Press Start 2P";color:var(--gold);text-shadow:0 6px 0 #000}
+.brd{margin:16px 0 6px}.brd svg{width:100%;height:auto;display:block}.brd .pc{font:700 12px "Silkscreen";color:var(--cyan);letter-spacing:.08em;margin:6px 0 14px}
+.lb{display:grid;gap:4px;margin-top:8px}.lb div{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 10px;background:rgba(255,255,255,.04);font-size:14px}
+.lb div.me{background:rgba(255,210,122,.14);outline:1px solid var(--gold2)}.lb b{font:400 11px "Press Start 2P";color:var(--gold)}.lb em{font:400 10px "Press Start 2P";font-style:normal;color:var(--dim)}
+.lbh{font:700 11px "Silkscreen";letter-spacing:.12em;color:var(--dim);margin-top:8px}
+.nm{display:flex;gap:8px;margin-top:10px}.nm input{min-height:42px;font-size:16px}.nm button{background:#0d1626;border:2px solid var(--gold2);padding:0 14px;font:700 12px "Silkscreen"}
+.warn{color:#ff8f8f!important;font:700 12px "Silkscreen";letter-spacing:.06em}
+.lk{display:flex;gap:8px}.lk input{min-height:44px;font-size:14px}.lk button,.lobby .go2{background:#0d1626;border:2px solid var(--gold2);padding:0 14px;font:700 12px "Silkscreen";min-height:44px}
+.lobby .go2{width:100%;margin-top:16px;font:400 14px "Press Start 2P";min-height:54px}.lobby .go2:disabled{opacity:.45;cursor:default}
+.pl{display:grid;gap:6px;margin:14px 0}.pl div{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;background:rgba(255,255,255,.05);font-weight:600}.pl small{font:700 11px "Silkscreen";color:var(--dim)}.pl .on{color:#9fd38a}
+.dim{color:var(--dim)!important;font-size:14px}
 @media(pointer:coarse){html{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}.ib{top:max(14px,env(safe-area-inset-top))}#menu{top:calc(max(14px,env(safe-area-inset-top)) + 50px)}.asc{bottom:max(22px,calc(env(safe-area-inset-bottom) + 10px))}}
-@media(max-width:640px){.hud{top:calc(max(14px,env(safe-area-inset-top)) + 54px)}.hud small{font-size:11px}.hud{background:rgba(9,15,28,.78);border:2px solid #24344a;padding:6px 4px}body.med .hud{background:rgba(28,6,12,.8);border-color:#4a1a26}.stage{top:24vh;padding:0 14px 120px;gap:12px}.stage.sc{top:calc(max(14px,env(safe-area-inset-top)) + 140px)}.frm{flex-wrap:nowrap}.sb{flex:none;padding:0 16px}input{font-size:16px;min-width:0}.q{font-size:clamp(24px,7vw,32px)}.scn{font-size:15px;padding:10px 12px}.qs{font-size:20px}.modes{flex-wrap:wrap;justify-content:center;max-width:94vw}.modes button{padding:8px 12px}.box{padding:22px 18px}.box h2{font-size:24px}.tier{font-size:clamp(20px,6.6vw,30px)}.lvlup{white-space:normal;text-align:center;width:90vw}}
+@media(max-width:640px){.vsbar{top:calc(max(14px,env(safe-area-inset-top)) + 120px)}body.vs .stage{margin-top:34px}.hud{top:calc(max(14px,env(safe-area-inset-top)) + 54px)}.hud small{font-size:11px}.hud{background:rgba(9,15,28,.78);border:2px solid #24344a;padding:6px 4px}body.med .hud{background:rgba(28,6,12,.8);border-color:#4a1a26}.stage{top:24vh;padding:0 14px 120px;gap:12px}.stage.sc{top:calc(max(14px,env(safe-area-inset-top)) + 140px)}.frm{flex-wrap:nowrap}.sb{flex:none;padding:0 16px}input{font-size:16px;min-width:0}.q{font-size:clamp(24px,7vw,32px)}.scn{font-size:15px;padding:10px 12px}.qs{font-size:20px}.modes{flex-wrap:wrap;justify-content:center;max-width:94vw}.modes button{padding:8px 12px}.box{padding:22px 18px}.box h2{font-size:24px}.tier{font-size:clamp(20px,6.6vw,30px)}.lvlup{white-space:normal;text-align:center;width:90vw}}
 #kb{position:fixed;left:0;top:40%;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -147,8 +163,8 @@ body.med #shade{background:linear-gradient(transparent 0 30%,rgba(28,6,12,.55) 4
 <div id="ui"></div><input id="kb" aria-hidden="true" tabindex="-1">
 <button class="ib" id="bMenu" aria-label="Menu"><svg viewBox="0 0 8 8"><path fill="#ffd27a" d="M1 1h6v1H1zM1 3.5h6v1H1zM1 6h6v1H1z"/></svg></button>
 <button class="ib" id="bSnd" aria-label="Sound"><svg viewBox="0 0 8 8" id="sndIco"></svg></button>
-<div id="menu" class="hide"><button data-a="title">Title screen</button><button data-a="daily">Daily challenge</button><button data-a="unl">Unlimited run</button><button data-a="reset">Reset stats</button></div>
-<div id="modal"></div>
+<div id="menu" class="hide"><button data-a="title">Title screen</button><button data-a="daily">Daily challenge</button><button data-a="unl">Unlimited run</button><button data-a="board" id="mBoard" class="hide">Today's top 5</button><button data-a="reset">Reset stats</button></div>
+<div id="modal"></div><div id="vsb" class="vsbar hide"></div>
 <script>
 {
 // ================= PROMPTS =================
@@ -1432,6 +1448,11 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/
  const bob=ch.tw?Math.floor(ch.walk)%2:Math.floor(t*2)%2===0?0:0,lg=ch.tw?Math.floor(ch.walk)%2:0;
  R(cxp+1,cyb-13+bob,6,2,MED?'#1d2b4f':'#f2c94c');R(cxp,cyb-11+bob,8,1,MED?'#141e38':'#d9a640');R(cxp+2,cyb-10+bob,4,3,'#f0c8a0');R(cxp+5,cyb-9+bob,1,1,'#222');R(cxp+1,cyb-7+bob,6,4,MED?'#24345e':'#f08a3c');R(cxp+3,cyb-7+bob,2,4,MED?'#e02b3a':'#2f4f7f');R(cxp+1,cyb-5+bob,6,1,MED?'#d9e0ea':'#f08a3c');
  R(cxp+2,cyb-3,2,3-lg,'#2f4f7f');R(cxp+4,cyb-3,2,2+lg,'#2f4f7f');R(cxp+2,cyb-1,2,1,'#3a2a1a');R(cxp+4,cyb-1,2,1,'#3a2a1a');
+ // 1v1 rivals on their own lifts
+ if(G&&G.mode==='vs'&&mode2==='game'&&VS.st){let k=0;for(const p of VS.st.players){if(p.id===VS.me||!p.inRound)continue;k++;const o=VS.opp[p.id]||(VS.opp[p.id]={wy:0});o.wy+=(alt2y(p.score*10)-o.wy)*Math.min(1,dt*1.6);
+  const x=cxp+22*k,yb=TOP-o.wy;if(o.wy>2){R(x-6,yb,18,2,'#8a9bb0');R(x-6,yb-16,1,16,'#6f7f93');R(x+11,yb-16,1,16,'#6f7f93');R(x-6,yb-16,18,1,'#6f7f93');X.fillStyle='#6f7f93';X.fillRect(x+2,0,1,Math.max(0,yb-16-sy))}else R(x-4,yb,14,2,'#5b6f87');
+  const hc=['#ffffff','#8fe3ff','#c99bff'][(k-1)%3],vc=['#3ab0a0','#d65a4a','#6a8cff'][(k-1)%3];R(x+1,yb-13,6,2,hc);R(x,yb-11,8,1,hc);R(x+2,yb-10,4,3,'#e0b088');R(x+2,yb-9,1,1,'#222');R(x+1,yb-7,6,4,vc);R(x+2,yb-3,2,3,'#2f4f7f');R(x+4,yb-3,2,3,'#2f4f7f');
+  X.font='8px "Press Start 2P",monospace';X.textAlign='center';const nm=String(p.name).toUpperCase().slice(0,10),ty=Math.round(yb-17-sy);X.fillStyle='#000';X.fillText(nm,x+5,ty+1);X.fillStyle=p.leaves?'#ff8f8f':'#ffffff';X.fillText(nm,x+5,ty)}}
  // sparks
  for(const p of sparks){p.vy+=160*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt*.9;if(p.l>0)R(p.x,p.y,2,2,p.c)}sparks=sparks.filter(p=>p.l>0);
  requestAnimationFrame(frame)}
@@ -1449,18 +1470,18 @@ const ICON={flame:'<svg viewBox="0 0 8 8"><path fill="#ff8a3c" d="M3 0h1v1h1v2h1
 const SK=()=>subj==='med'?'statsM':'stats',DK=d=>(subj==='med'?'dayM_':'day_')+(d||today());
 function stats(){const st=LS.get(SK(),{streak:0,last:null,best:0});const s=(st.last===today()||st.last===yday())?st.streak:0;return{streak:s,best:st.best}}
 function resetIn(){const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);const d=m-n;return Math.floor(d/36e5)+'h '+Math.floor(d%36e5/6e4)+'m'}
-function title(){if(MED!==(subj==='med')){MED=subj==='med';ALT[6][1]=MED?878:930;document.body.classList.toggle('med',MED);build()}clearInterval(timerId);document.body.classList.remove('play');setView('title');onEnter=null;
+function title(){if(MED!==(subj==='med')){MED=subj==='med';ALT[6][1]=MED?878:930;document.body.classList.toggle('med',MED);build()}clearInterval(timerId);document.body.classList.remove('play','vs');$('vsb').classList.add('hide');setView('title');onEnter=null;
  if(subj==='med'&&mode==='disc')mode='daily';if(subj==='eng'&&mode==='scen')mode='daily';const done=mode==='daily'&&LS.get(DK(),null);const st=stats();
  tweenTo(0,1600);
  UI.innerHTML=`<div class="title"><div class="ttop"><div class="badge px">${mode==='daily'?'DAILY CHALLENGE · NO. '+String(dayNo()).padStart(3,'0'):mode==='disc'?'MY DISCIPLINE · '+DISC[disc][0].toUpperCase():mode==='scen'?'SCENARIOS · CALL BY CALL':'UNLIMITED · FREE CLIMB'}</div>
  <h1>${subj==='med'?'CODE&nbsp;BLUE':'OVERBUILT'}</h1><div class="sub">${subj==='med'?'THE EMT EDITION':'THE DAILY BUILD'}</div><div class="tag">${subj==='med'?'Seven EMT prompts. Deeper cuts climb higher.':'Seven engineering prompts. Deeper cuts build higher.'}</div></div><div></div>
  <div><div class="tmid"><div class="modes subj"><button id="sE" aria-pressed="${subj==='eng'}">Engineering</button><button id="sM" aria-pressed="${subj==='med'}">Medical</button></div><div class="modes"><button id="mD" aria-pressed="${mode==='daily'}">${ICON.cal} Daily</button><button id="mU" aria-pressed="${mode==='unl'}">${ICON.inf} Unlimited</button>${subj==='eng'?`<button id="mM" aria-pressed="${mode==='disc'}">${ICON.gear} My discipline</button>`:`<button id="mS" aria-pressed="${mode==='scen'}">${ICON.cross.replace('class="flag"','width="14" height="14"')} Scenarios</button>`}</div>
  ${mode==='disc'?`<div class="modes discs">${Object.entries(DISC).map(([k,v])=>`<button data-d="${k}" aria-pressed="${disc===k}">${v[0]}</button>`).join('')}</div>`:''}
- <button class="big" id="go"><span class="tri"></span>${done?'VIEW REPORT':'START SHIFT'}</button><div class="note">${ICON.clock.replace('<svg','<svg width="14" height="14"')} ${TIME} seconds per prompt</div></div>
+ <button class="big" id="go"><span class="tri"></span>${done?'VIEW REPORT':'START SHIFT'}</button>${ONLINE&&!remoteOff?`<button class="vsbtn" id="vs">${VS.ws?'⚔ OPEN 1V1 LOBBY':'⚔ 1V1 A FRIEND'}</button>`:''}<div class="note">${ICON.clock.replace('<svg','<svg width="14" height="14"')} ${TIME} seconds per prompt</div></div>
  <div class="stats"><div class="stat">${ICON.flame}<div><small>DAILY STREAK</small><b>${st.streak} day${st.streak===1?'':'s'}</b></div></div><div class="stat">${ICON.trophy}<div><small>BEST ASCENT</small><b>${st.best.toLocaleString()} m</b></div></div><div class="stat">${ICON.clock}<div><small>DAILY RESET IN</small><b id="rs">${resetIn()}</b></div></div><div class="stat"><div><small>CLAUDE JUDGE</small><b id="cj">${cjText()}</b></div></div></div></div></div>`;
  $('mD').onclick=()=>{SFX.click();mode='daily';title()};$('mU').onclick=()=>{SFX.click();mode='unl';title()};if($('mM'))$('mM').onclick=()=>{SFX.click();mode='disc';title()};if($('mS'))$('mS').onclick=()=>{SFX.click();mode='scen';title()};$('sE').onclick=()=>{SFX.click();subj='eng';LS.set('subj',subj);title()};$('sM').onclick=()=>{SFX.click();subj='med';LS.set('subj',subj);title()};
  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{SFX.click();disc=b.dataset.d;LS.set('disc',disc);title()});
- $('go').onclick=()=>{SFX.click();if(!done)kbUp();if(done){G=done;setView('game');ch.wy=alt2y(G.score*10);report()}else start()};onEnter=()=>$('go').click()}
+ $('go').onclick=()=>{SFX.click();if(!done)kbUp();if(done){G=done;setView('game');ch.wy=alt2y(G.score*10);report()}else start()};onEnter=()=>$('go').click();if($('vs'))$('vs').onclick=()=>{SFX.click();vsOpen()};$('mBoard').classList.toggle('hide',!(ONLINE&&!remoteOff))}
 setInterval(()=>{const e=$('rs');if(e)e.textContent=resetIn()},30000);
 function start(){warmUp();if(subj==='med'&&mode==='disc')mode='unl';const pool=P.filter(p=>p.sub===(mode==='scen'?'scen':subj));const r=mode==='daily'?rng(hash('ob'+(subj==='med'?'med':'')+today())):rng(Date.now());G={mode,date:today(),no:dayNo(),disc:mode==='disc'?disc:null,sub:subj,grp:mode==='scen'?'scen':subj,ps:(mode==='daily'?pick(r,subj,pool,null,true):mode==='unl'?pick(r,subj,pool):mode==='scen'?pick(r,'scen',pool,[[1,1],[2,2],[3,4]]):pick(r,'eng',discPool(disc))).map(p=>p.id),res:[],i:0,score:0};
  document.body.classList.add('play');setView('game');SFX.down();tweenTo(alt2y(0),1500);setTimeout(ask,900)}
@@ -1472,7 +1493,7 @@ function ask(){const p=P[G.ps[G.i]];markSeen(G.grp,p);const TT=p.scen?60:TIME;le
  <div class="cat">${esc(p.cat.toUpperCase())}</div>${p.scen?`<div class="scn"><p>${esc(p.scen)}</p>${p.info?`<div class="vit">${p.info.split('|').map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}</div>`:''}<h2 class="q${p.scen?' qs':''}">${esc(p.q)}</h2>
  <div class="frm"><input id="in" placeholder="${p.num?'Enter a number':'Type your answer'}" ${p.num?'inputmode="decimal"':''} maxlength="80" aria-label="Your answer" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" enterkeyhint="go"><button class="sb" id="sbm" type="button">Submit</button></div>
  <button class="lnk" id="skip" type="button">Skip prompt</button><div class="chk hide" id="chk">${MED?'CALLING MEDICAL CONTROL…':'CHECKING WITH THE SITE ENGINEER…'}</div></div>`;
- const inp=$('in');inp.focus({preventScroll:true});inp.oninput=()=>SFX.key();
+ const inp=$('in');inp.focus({preventScroll:true});inQ=true;inp.oninput=()=>SFX.key();
  clearInterval(timerId);timerId=setInterval(()=>{if(busy)return;left-=.25;const s=Math.ceil(Math.max(0,left));$('tb').style.width=Math.max(0,left/TT*100)+'%';$('ts').textContent=s+'s';
   if(left<=5){$('tmr').classList.add('low');if(s<lastSec)SFX.tick()}lastSec=s;if(left<=0){if(ctl)ctl.abort();finish(null,'Out of time')}},250);
  $('skip').onclick=()=>{SFX.click();if(ctl)ctl.abort();finish(null,'Skipped')};
@@ -1511,9 +1532,9 @@ Reply with only JSON: {"valid": true or false, "name": "short name", "tier": 1-5
   const nm=String(r.name||v).slice(0,60),kn=match(p,nm),tier=Math.min(5,Math.max(1,parseInt(r.tier)||2));
   const ans=kn&&toks(kn.name).join('')===toks(nm).join('')?kn:{name:nm,tier,ai:true};LS.set(ck,{ans});return{ok:true,res:{ans,input:v,ai:true}}}
  catch(e){console.warn('Claude check failed',e);if(e&&HIDE.includes(e.code)){aiOff=true;cjUp()}return{ok:false,code:(e&&e.code)||(e&&e.name==='SyntaxError'?'bad reply':'error')}}}
-function finish(hit,why,raw,note){clearInterval(timerId);const p=P[G.ps[G.i]];
+function finish(hit,why,raw,note){clearInterval(timerId);inQ=false;const p=P[G.ps[G.i]];
  const r=hit?{id:p.id,input:hit.input,name:hit.ans.name,tier:hit.ans.tier,pts:TIERS[hit.ans.tier].p,ai:!!hit.ai}:{id:p.id,input:raw||'',name:null,tier:0,pts:0,why};
- G.res.push(r);G.score+=r.pts;
+ G.res.push(r);G.score+=r.pts;if(G.lv){r.left=G.lv;G.lv=0}if(G.mode==='vs')vsSend({t:'prog',i:G.res.length,score:G.score,done:false});
  if(r.tier){SFX.good(r.tier);floats.push({txt:'+'+r.pts,x:T+48,y:TOP-ch.wy-22,l:1.4,c:MED?'#ff8f8f':'#ffd27a'});spark(8+r.tier*6,r.tier>=4?['#ffd27a','#fff','#ff8a3c']:['#ffd27a','#8fe3ff'])}else{why==='Out of time'?SFX.time():SFX.bad();shake=.35}
  const deep=p.ans.filter(a=>a.tier===5&&a.name!==r.name),dc=p.scen?(p.num?null:(r.tier===5?null:p.ans.find(a=>a.tier===5).name)):deep.length?deep[Math.floor(Math.random()*deep.length)].name:null;
  const typed=r.name&&r.input&&toks(r.input).join('')!==toks(r.name).join('');
@@ -1526,13 +1547,15 @@ function finish(hit,why,raw,note){clearInterval(timerId);const p=P[G.ps[G.i]];
  let gone=false;const go=()=>{if(gone)return;gone=true;onEnter=null;SFX.click();const L0=lvl((G.score-r.pts)*10),L1=lvl(G.score*10);if(r.pts){SFX.up();tweenTo(alt2y(G.score*10),1500)}if(L1!==L0)setTimeout(()=>{const d=document.createElement('div');d.className='lvlup';d.textContent=L1.toUpperCase();document.body.appendChild(d);SFX.fan();spark(30,MED?['#ff8f8f','#fff']:['#ffd27a','#fff','#8fe3ff']);setTimeout(()=>d.remove(),2200)},1300);G.i++;UI.innerHTML=hud();setTimeout(()=>{G.i<7?ask():end()},r.pts?1450:250)};
  $('asc').onclick=()=>{if(G.i<6)kbUp();go()};setTimeout(()=>{onEnter=go},350);if(!TOUCH)$('asc').focus()}
 function modal(html){MOD.innerHTML=`<div class="mod" id="mbg"><div class="box">${html}</div></div>`;const close=()=>{MOD.innerHTML=''};$('mbg').onclick=e=>{if(e.target.id==='mbg')close()};const x=$('mx');if(x)x.onclick=close}
-function end(){const m=G.score*10;if(G.mode==='daily'){LS.set(DK(G.date),G);const st=LS.get(SK(),{streak:0,last:null,best:0});if(st.last!==G.date){st.streak=st.last===yday()?st.streak+1:1;st.last=G.date}st.best=Math.max(st.best,m);LS.set(SK(),st)}
+function end(){const m=G.score*10;if(G.mode==='vs'){vsSend({t:'prog',i:7,score:G.score,done:true});SFX.fan();spark(40,['#ffd27a','#fff','#8fe3ff','#ff8a3c']);return report()}if(G.mode==='daily'){if(ONLINE&&!remoteOff&&!G.rid)G.rid=rid();LS.set(DK(G.date),G);const st=LS.get(SK(),{streak:0,last:null,best:0});if(st.last!==G.date){st.streak=st.last===yday()?st.streak+1:1;st.last=G.date}st.best=Math.max(st.best,m);LS.set(SK(),st)}
  else{const st=LS.get(SK(),{streak:0,last:null,best:0});st.best=Math.max(st.best,m);LS.set(SK(),st)}
  SFX.fan();spark(40,['#ffd27a','#fff','#8fe3ff','#ff8a3c']);report()}
 function report(){document.body.classList.add('play');const m=G.score*10;UI.innerHTML=hud();onEnter=null;
- MOD.innerHTML=`<div class="mod"><div class="box rep"><div class="eb">${G.mode==='daily'?'DAILY #'+G.no:G.mode==='disc'?DISC[G.disc][0].toUpperCase():'UNLIMITED'} · SHIFT COMPLETE</div><h3>${G.sub==='med'?'YOUR PATIENT CARE REPORT':'YOUR ENGINEERING REPORT'}</h3><div class="m">${m.toLocaleString()} <span>m</span></div><p>${G.score} / 700 points · ${lvl(m)}</p>
- <details><summary>Review your seven prompts</summary>${G.res.map((r,i)=>`<div class="rr"><div>${i+1}. ${esc(P[r.id].q)}</div><b>+${r.pts}</b><span style="color:${r.tier?'#ffd27a':'#ff8f8f'}">${r.name?esc(cap(r.name))+' · '+TIERS[r.tier].n:esc(r.why)+(r.input?' — “'+esc(r.input)+'”':'')}</span></div>`).join('')}</details>
- <div class="btns"><button class="pri" id="again">${G.mode==='daily'?'Play unlimited':'New run'}</button><button id="copy">Copy result</button><button id="back">Back to title</button></div></div></div>`;
+ MOD.innerHTML=`<div class="mod"><div class="box rep"><div class="eb">${G.mode==='vs'?'1V1 · '+esc(G.label||''):G.mode==='daily'?'DAILY #'+G.no:G.mode==='disc'?DISC[G.disc][0].toUpperCase():'UNLIMITED'} · SHIFT COMPLETE</div><h3>${G.sub==='med'?'YOUR PATIENT CARE REPORT':'YOUR ENGINEERING REPORT'}</h3><div class="m">${m.toLocaleString()} <span>m</span></div><p>${G.score} / 700 points · ${lvl(m)}</p>${G.leaves?`<p class="warn">⚠ LEFT THE APP ${G.leaves}× DURING PROMPTS</p>`:''}${G.mode==='vs'?'<div id="vsst"></div>':''}${G.mode==='daily'&&ONLINE&&!remoteOff?'<div id="brd" class="brd"><p class="dim">Loading today’s scores…</p></div>':''}
+ <details><summary>Review your seven prompts</summary>${G.res.map((r,i)=>`<div class="rr"><div>${i+1}. ${esc(P[r.id].q)}</div><b>+${r.pts}</b><span style="color:${r.tier?'#ffd27a':'#ff8f8f'}">${r.name?esc(cap(r.name))+' · '+TIERS[r.tier].n:esc(r.why)+(r.input?' — “'+esc(r.input)+'”':'')}${r.left?' · ⚠ left the app':''}</span></div>`).join('')}</details>
+ <div class="btns"><button class="pri" id="again">${G.mode==='vs'?'Rematch':G.mode==='daily'?'Play unlimited':'New run'}</button><button id="copy">Copy result</button><button id="back">${G.mode==='vs'?'Leave room':'Back to title'}</button></div></div></div>`;
+ if(G.mode==='vs'){vsStand();$('again').onclick=()=>{SFX.click();vsStart()};$('back').onclick=()=>{SFX.click();vsLeave();MOD.innerHTML='';title()};$('copy').onclick=()=>{};$('copy').remove();return}
+ if($('brd'))dailyBoard();
  $('again').onclick=()=>{SFX.click();MOD.innerHTML='';mode=G.mode==='daily'?'unl':G.mode;if(G.disc)disc=G.disc;start()};
  $('back').onclick=()=>{SFX.click();MOD.innerHTML='';title()};
  $('copy').onclick=async()=>{const bars='▁▂▄▅▇█';const txt=`${G.sub==='med'?'CODE BLUE':'OVERBUILT'} ${G.mode==='daily'?'#'+G.no:G.mode==='disc'?DISC[G.disc][0]:'Unlimited'}\n${m.toLocaleString()} m · ${G.score}/700 · ${lvl(m)}\n${G.res.map(r=>r.tier?bars[r.tier]:'·').join('')}`;
@@ -1541,14 +1564,85 @@ function report(){document.body.classList.add('play');const m=G.score*10;UI.inne
 $('bSnd').onclick=()=>{muted=!muted;LS.set('mute',muted);sndIcon();if(!muted)SFX.click()};sndIcon();
 $('bMenu').onclick=()=>{SFX.click();$('menu').classList.toggle('hide')};
 $('menu').onclick=e=>{const a=e.target.dataset.a;if(!a)return;$('menu').classList.add('hide');MOD.innerHTML='';
- if(a==='reset'){[SK(),DK()].forEach(k=>{try{localStorage.removeItem('ob_'+k)}catch(x){}});mode='daily';title()}
+ if(a==='board'){showBoard();return}if(a==='reset'){[SK(),DK()].forEach(k=>{try{localStorage.removeItem('ob_'+k)}catch(x){}});mode='daily';title()}
  else{mode=a==='unl'?'unl':'daily';if(a==='unl'&&G&&!LS.get('day_'+today(),null)){} title()}};
 addEventListener('keydown',e=>{if(e.key==='Enter'&&onEnter&&!MOD.innerHTML&&!['INPUT','BUTTON','SUMMARY'].includes(document.activeElement?.tagName)){e.preventDefault();onEnter()}if(e.key==='Escape')MOD.innerHTML=''});
+// ================= online: daily curve, top 5, 1v1 =================
+const ONLINE=!!REMOTE,rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>(b%36).toString(36)).join('');
+let NAME=LS.get('name',''),inQ=false,away=false;const VS={ws:null,code:null,st:null,me:LS.get('pid','')||rid(),opp:{},want:false,tries:0};LS.set('pid',VS.me);
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}
+// leaving the tab/app during a live prompt
+function goneAway(){if(!inQ||away||!G)return;away=true;G.leaves=(G.leaves||0)+1;G.lv=(G.lv||0)+1;if(G.mode==='vs')vsSend({t:'leave'})}
+function cameBack(){if(!away)return;away=false;if(inQ&&G)toast('⚠ LEFT THE APP · FLAGGED ON THIS PROMPT')}
+document.addEventListener('visibilitychange',()=>document.hidden?goneAway():cameBack());addEventListener('blur',goneAway);addEventListener('focus',cameBack);
+function whenReady(cb){let n=0;const t=()=>{if(remoteReady)return cb();if(remoteOff||++n>60){toast('COULDN’T CONNECT · REFRESH AND TRY AGAIN');return}setTimeout(t,300)};t()}
+async function api(path,body){const r=await fetch(path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{});if(r.status===401){remoteReady=false;cjUp();remoteSession()}const d=await r.json().catch(()=>({error:'server '+r.status}));if(!r.ok&&!d.error)d.error='server '+r.status;return d}
+// ---- bell curve + top 5 ----
+function curveSvg(d,mine){const n=d.n||0,h=d.hist||[];let s1=0,s2=0;h.forEach((c,i)=>{s1+=c*i*5;s2+=c*(i*5)**2});const mu=n?s1/n:0,sd=n?Math.sqrt(Math.max(0,s2/n-mu*mu)):0,bw=Math.max(22,1.06*(sd||60)*Math.pow(Math.max(n,1),-.2));
+ const xs=[];for(let x=0;x<=700;x+=5){let y=0;h.forEach((c,i)=>{if(c)y+=c*Math.exp(-(((x-i*5)/bw)**2)/2)});xs.push([x,y])}const mx=Math.max(...xs.map(a=>a[1]),1e-9);
+ const X0=14,X1=586,Y0=12,Y1=118,px=x=>X0+(X1-X0)*x/700,py=y=>Y1-(Y1-Y0)*y/mx;const line=xs.map(([x,y],i)=>(i?'L':'M')+px(x).toFixed(1)+' '+py(y).toFixed(1)).join('');
+ const col=getComputedStyle(document.body).getPropertyValue('--cyan').trim()||'#8fe3ff',gold=getComputedStyle(document.body).getPropertyValue('--gold').trim()||'#ffd27a';
+ let you='';if(mine!=null){const yy=py(xs[Math.round(mine/5)][1]);you=`<line x1="${px(mine)}" x2="${px(mine)}" y1="${yy}" y2="${Y1}" stroke="${gold}" stroke-width="2"/><circle cx="${px(mine)}" cy="${yy}" r="5" fill="${gold}"/><text x="${px(mine)}" y="${Y1+28}" fill="${gold}" font-family="Silkscreen" font-size="13" text-anchor="middle">YOU</text>`}
+ return `<svg viewBox="0 0 600 150" role="img" aria-label="Today's score distribution"><path d="${line}L${X1} ${Y1}L${X0} ${Y1}Z" fill="${col}" fill-opacity=".18"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2.5"/><line x1="${X0}" x2="${X1}" y1="${Y1}" y2="${Y1}" stroke="#4b5f7a"/>${[0,100,200,300,400,500,600,700].map(v=>`<line x1="${px(v)}" x2="${px(v)}" y1="${Y1}" y2="${Y1+5}" stroke="#4b5f7a"/><text x="${px(v)}" y="${Y1+16}" fill="#9fb6d2" font-family="Silkscreen" font-size="11" text-anchor="middle">${v}</text>`).join('')}${you}</svg>`}
+function boardHtml(d,mine,myK,canName,leaves){const n=d.n||0;let pc='';if(mine!=null&&n){let below=0;(d.hist||[]).forEach((c,i)=>{if(i*5<mine)below+=c});pc=n<=1?'FIRST BUILDER ON THE BOARD TODAY':`BETTER THAN ${Math.round(below/(n-1)*100)}% OF TODAY’S ${n} PLAYERS`}else pc=n?`${n} PLAYER${n===1?'':'S'} TODAY`:'NO SCORES YET TODAY';
+ const top=d.top||[];const rows=top.length?top.map((t,i)=>`<div class="${t.k===myK?'me':''}"><b>${i+1}</b><span>${t.name?esc(t.name):'<span class="dim">Anonymous</span>'}</span><em>${(t.score*10).toLocaleString()} m</em></div>`).join(''):'<p class="dim">Nobody yet.</p>';
+ const meTop=myK&&top.find(t=>t.k===myK);
+ return `${curveSvg(d,mine)}<div class="pc">${pc}</div><div class="lbh">TODAY’S TOP 5</div><div class="lb">${rows}</div>${meTop&&canName&&!meTop.name?`<div class="nm"><input id="nmIn" maxlength="16" placeholder="Your name" value="${esc(NAME)}" aria-label="Your name"><button id="nmGo">Put my name on it</button></div>`:''}${leaves&&mine!=null?'<p class="warn">⚠ LEFT THE APP DURING A PROMPT · NOT ELIGIBLE FOR TOP 5</p>':''}`}
+async function dailyBoard(){const g=G,box=()=>$('brd');let d;if(!g.rid)g.rid=rid();
+ if(!g.sent){await new Promise(res=>whenReady(res));d=await api('/api/score',{day:g.date,sub:g.sub,score:g.score,leaves:g.leaves||0,rid:g.rid});if(!d.error){g.sent=true;g.k=d.k;LS.set((g.sub==='med'?'dayM_':'day_')+g.date,g)}}
+ if(!d||d.error)d=await api('/api/board?day='+g.date+'&sub='+g.sub);
+ if(!box()||G!==g)return;if(d.error){box().innerHTML=`<p class="dim">Couldn’t load today’s scores (${esc(d.error)}).</p>`;return}
+ const draw=d2=>{box().innerHTML=boardHtml(d2,g.score,g.k,true,g.leaves);if($('nmGo')){const save=async()=>{const v=$('nmIn').value.trim();if(!v)return;NAME=v.slice(0,16);LS.set('name',NAME);$('nmGo').disabled=true;const r=await api('/api/name',{day:g.date,sub:g.sub,rid:g.rid,name:NAME});if(r.error){toast('COULDN’T SAVE NAME');$('nmGo').disabled=false;return}SFX.fan();draw(r)};$('nmGo').onclick=save;$('nmIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save()}}}};draw(d)}
+async function showBoard(){const g=LS.get(DK(),null),sub=subj;modal(`<h2>${sub==='med'?'Code Blue':'Overbuilt'} · today <button class="x" id="mx" aria-label="Close">✕</button></h2><div id="brd2" class="brd"><p class="dim">Loading…</p></div>`);
+ const d=await api('/api/board?day='+today()+'&sub='+sub);const b=$('brd2');if(!b)return;b.innerHTML=d.error?`<p class="dim">Couldn’t load (${esc(d.error)}).</p>`:boardHtml(d,g?g.score:null,g&&g.k,false,g&&g.leaves)}
+// ---- 1v1 ----
+const vsSend=o=>{try{if(VS.ws&&VS.ws.readyState===1)VS.ws.send(JSON.stringify(o))}catch(e){}};
+function askName(cb){if(NAME)return cb();modal(`<h2>Your name <button class="x" id="mx" aria-label="Close">✕</button></h2><div class="nm"><input id="nmIn" maxlength="16" placeholder="Name your friend will see" aria-label="Your name"><button id="nmGo">OK</button></div>`);
+ const ok=()=>{const v=$('nmIn').value.trim();if(!v)return;NAME=v.slice(0,16);LS.set('name',NAME);MOD.innerHTML='';cb()};$('nmGo').onclick=ok;$('nmIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok()}};$('nmIn').focus()}
+function vsOpen(){if(VS.ws){lobby();return}askName(()=>whenReady(async()=>{const d=await api('/api/room',{});if(d.error){toast('COULDN’T MAKE A ROOM · '+d.error.toUpperCase());return}vsConnect(d.code);lobby()}))}
+function vsConnect(code){VS.code=code;VS.want=true;history.replaceState(null,'','#r='+code);const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/room/'+code+'/ws');VS.ws=ws;
+ ws.onopen=()=>{VS.tries=0;vsSend({t:'hello',id:VS.me,name:NAME})};
+ ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+  if(m.t==='state'){VS.st=m;vsUi()}
+  else if(m.t==='go')vsGo(m.game);
+  else if(m.t==='left'&&m.id!==VS.me){toast('⚠ '+String(m.name).toUpperCase()+' LEFT THE APP');SFX.bad()}};
+ ws.onclose=e=>{if(VS.ws!==ws)return;VS.ws=null;if(e.code===4001||e.code===1008){toast('ROOM IS FULL');vsLeave();return}if(VS.want&&VS.tries++<6)setTimeout(()=>{if(VS.want&&!VS.ws)vsConnect(code)},1500*VS.tries);else if(VS.want){toast('LOST THE 1V1 CONNECTION');vsLeave()}}}
+function vsLeave(){VS.want=false;const w=VS.ws;VS.ws=null;VS.st=null;VS.opp={};try{w&&w.close()}catch(e){}history.replaceState(null,'',location.pathname);$('vsb').classList.add('hide');document.body.classList.remove('vs')}
+const vsLink=()=>location.origin+location.pathname+'#r='+VS.code;
+function vsLabel(){return(subj==='med'?'Code Blue':'Overbuilt')+' · '+(mode==='scen'?'Scenarios':mode==='disc'&&subj==='eng'?DISC[disc][0]:subj==='med'?'Mixed EMT':'Mixed engineering')}
+function lobby(){const st=VS.st,host=st&&st.host===VS.me,on=st?st.players.filter(p=>p.on):[];
+ MOD.innerHTML=`<div class="mod" id="mbg"><div class="box lobby"><h2>1v1 <button class="x" id="mx" aria-label="Leave room">✕</button></h2>
+ <p>Send this link to your friend:</p><div class="lk"><input readonly id="lkIn" value="${esc(vsLink())}" aria-label="Invite link"><button id="lkCp">${navigator.share&&TOUCH?'Share':'Copy'}</button></div>
+ <div class="pl">${st?on.map(p=>`<div><span>${esc(p.name)}${p.id===VS.me?' (you)':''}</span><small>${p.id===st.host?'HOST':''} <span class="on">●</span></small></div>`).join(''):'<p class="dim">Connecting…</p>'}${on.length<2?'<p class="dim">Waiting for your friend to open the link…</p>':''}</div>
+ <p class="dim">${host?'You’ll play: '+esc(vsLabel())+' (change it on the title screen)':'The host picks the mode and starts the game.'}</p>
+ ${host?`<button class="go2" id="vsGo" ${on.length<2?'disabled':''}>START GAME</button>`:'<button class="go2" disabled>WAITING FOR HOST…</button>'}</div></div>`;
+ $('mx').onclick=()=>{SFX.click();vsLeave();MOD.innerHTML='';if(mode2==='title')title()};$('mbg').onclick=e=>{if(e.target.id==='mbg')MOD.innerHTML=''};
+ $('lkCp').onclick=async()=>{SFX.click();if(navigator.share&&TOUCH){try{await navigator.share({title:'1v1 me on '+(subj==='med'?'Code Blue':'Overbuilt'),url:vsLink()})}catch(e){}return}try{await navigator.clipboard.writeText(vsLink());$('lkCp').textContent='Copied!'}catch(e){$('lkIn').select()}};
+ if($('vsGo'))$('vsGo').onclick=()=>{SFX.click();vsStart()}}
+function vsStart(){const st=VS.st;if(!st||st.host!==VS.me){toast('ONLY THE HOST CAN START');return}if(st.phase==='play'){toast('WAIT FOR EVERYONE TO FINISH');return}if(st.players.filter(p=>p.on).length<2){toast('YOUR FRIEND ISN’T HERE');return}
+ const grp=mode==='scen'?'scen':subj,pool=mode==='scen'?P.filter(p=>p.sub==='scen'):mode==='disc'&&subj==='eng'?discPool(disc):P.filter(p=>p.sub===subj);
+ const ps=pick(rng(Date.now()^hash(VS.code)),grp,pool,mode==='scen'?[[1,1],[2,2],[3,4]]:null,true);vsSend({t:'start',keys:ps.map(qk),sub:subj,grp,label:vsLabel()})}
+let KMAP=null;
+function vsGo(g){KMAP=KMAP||new Map(P.map(p=>[qk(p),p.id]));const ids=g.keys.map(k=>KMAP.get(k));if(ids.some(x=>x==null)){toast('YOUR GAME IS OUT OF DATE · REFRESH THE PAGE');return}
+ MOD.innerHTML='';clearInterval(timerId);inQ=false;subj=g.sub;if(MED!==(subj==='med')){MED=subj==='med';ALT[6][1]=MED?878:930;document.body.classList.toggle('med',MED);build()}
+ VS.opp={};G={mode:'vs',label:g.label,date:today(),no:dayNo(),sub:g.sub,grp:g.grp,ps:ids,res:[],i:0,score:0,leaves:0,round:g.round};
+ document.body.classList.add('play','vs');setView('game');ch.wy=0;tweenTo(alt2y(0),800);UI.innerHTML=hud();vsUi();
+ const cd=document.createElement('div');cd.className='cd';document.body.appendChild(cd);let n=3;const tick=()=>{if(n>0){cd.textContent=n;SFX.tick();n--;setTimeout(tick,800)}else{cd.textContent='GO';SFX.up();setTimeout(()=>cd.remove(),500);ask()}};tick()}
+function vsUi(){const st=VS.st,bar=$('vsb');if(!st)return;
+ const rivals=st.players.filter(p=>p.id!==VS.me&&(G&&G.mode==='vs'?p.inRound:p.on));
+ if(G&&G.mode==='vs'&&mode2==='game'&&!MOD.innerHTML){bar.innerHTML=rivals.map(p=>`<span>⚔ ${esc(p.name)} <i>${(p.score*10).toLocaleString()} m</i> ${p.done?'✓ DONE':'Q'+Math.min(7,p.i+1)+'/7'}${p.leaves?` <u>⚠${p.leaves}</u>`:''}${p.on?'':' · OFFLINE'}</span>`).join('');bar.classList.toggle('hide',!rivals.length)}else bar.classList.add('hide');
+ if($('vsst'))vsStand();else if(MOD.querySelector('.lobby'))lobby()}
+function vsStand(){const st=VS.st,box=$('vsst');if(!box)return;if(!st){box.innerHTML='<p class="dim">Room closed.</p>';return}
+ const ps=st.players.filter(p=>p.inRound).sort((a,b)=>b.score-a.score),all=ps.every(p=>p.done||!p.on),top=ps[0],tie=ps.length>1&&ps[1].score===top.score;
+ box.innerHTML=`<div class="lbh">${all?(tie?'IT’S A TIE':esc(top.name).toUpperCase()+' WINS'):'STILL CLIMBING…'}</div><div class="lb">${ps.map((p,i)=>`<div class="${p.id===VS.me?'me':''}"><b>${i+1}</b><span>${esc(p.name)}${p.leaves?` <span class="warn">⚠ LEFT ${p.leaves}×</span>`:''}${p.on?'':' <span class="dim">offline</span>'}</span><em>${p.done?(p.score*10).toLocaleString()+' m':'Q'+Math.min(7,p.i+1)+'/7 · '+(p.score*10).toLocaleString()+' m'}</em></div>`).join('')}</div>`;
+ const a=$('again');if(a){const host=st.host===VS.me;a.disabled=!host||st.phase==='play';a.textContent=host?(st.phase==='play'?'Waiting for everyone…':'Rematch'):'Host starts rematch'}}
+if(ONLINE){const m=/^#r=([A-Z2-9]{6})$/.exec(location.hash);if(m)askName(()=>whenReady(()=>{vsConnect(m[1]);lobby()}))}
+
 title();
 function remoteSession(){if(!window.turnstile||tsWidget===null)return;try{turnstile.reset(tsWidget)}catch(e){}}
-async function remoteInit(){try{const c=await fetch('/api/config').then(r=>r.ok?r.json():null);if(!c||!c.enabled){remoteOff=true;cjUp();return}
+async function remoteInit(){try{const c=await fetch('/api/config').then(r=>r.ok?r.json():null);if(!c||!c.enabled){remoteOff=true;cjUp();if(mode2==='title')title();return}
  const box=document.createElement('div');box.style.cssText='position:fixed;bottom:12px;right:12px;z-index:20';document.body.appendChild(box);
- window.obTs=()=>{tsWidget=turnstile.render(box,{sitekey:c.siteKey,appearance:'interaction-only',callback:async tok=>{const r=await fetch('/api/session',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:tok})});remoteReady=r.ok;if(!r.ok&&r.status===403)remoteOff=true;cjUp()},'error-callback':()=>{remoteReady=false;cjUp()},'expired-callback':()=>{remoteReady=false;cjUp();remoteSession()}})};
+ window.obTs=()=>{tsWidget=turnstile.render(box,{sitekey:c.siteKey,appearance:'interaction-only',callback:async tok=>{const r=await fetch('/api/session',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:tok})});remoteReady=r.ok;if(!r.ok&&r.status===403){remoteOff=true;if(mode2==='title')title()}cjUp()},'error-callback':()=>{remoteReady=false;cjUp()},'expired-callback':()=>{remoteReady=false;cjUp();remoteSession()}})};
  const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=obTs&render=explicit';sc.async=true;document.head.appendChild(sc)}catch(e){remoteOff=true;cjUp()}}
 if(REMOTE)remoteInit();
 if(window.claude?.use)window.claude.use('sample').then(s=>{sample=s;cjUp();if(!s)console.warn('Claude checks unavailable in this view')}).catch(e=>{sample=null;cjUp();console.warn('sample load failed',e)});else{sample=null;cjUp()}
