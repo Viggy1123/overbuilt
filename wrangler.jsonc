@@ -19,10 +19,14 @@
   "durable_objects": {
     "bindings": [
       { "name": "BOARD", "class_name": "Board" },
-      { "name": "ROOMS", "class_name": "Room" }
+      { "name": "ROOMS", "class_name": "Room" },
+      { "name": "VERDICTS", "class_name": "Verdicts" }
     ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Board", "Room"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Board", "Room"] },
+    { "tag": "v2", "new_sqlite_classes": ["Verdicts"] }
+  ],
   "vars": {
     // Comma-separated country codes allowed to use the Claude judge. Empty = everyone.
     "ALLOWED_COUNTRIES": "US",

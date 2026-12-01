@@ -119,10 +119,13 @@ async function judge(req, env, ctx) {
   const page = norm(await gameText(env, new URL(req.url).origin));
   if (!page.includes(norm(q)) || (scen && !page.includes(norm(scen)))) return json({ error: 'unknown_question' }, 400);
 
-  // Shared cache so repeat answers cost nothing.
-  const cacheKey = new Request('https://judge.cache/' + encodeURIComponent([q, scen, answer.toLowerCase()].join('|')));
-  const hit = await caches.default.match(cacheKey);
-  if (hit) return json(await hit.json());
+  // Permanent verdict store: once Claude rules on an answer, everyone gets the same result for free, across deploys.
+  const vKey = [q, scen, answer.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()].join('|');
+  const verdicts = env.VERDICTS?.get(env.VERDICTS.idFromName('all'));
+  if (verdicts) {
+    const hit = await verdicts.fetch('https://do/get', { method: 'POST', body: JSON.stringify({ k: vKey }) }).then(r => r.json()).catch(() => null);
+    if (hit && hit.found) return json(hit.res);
+  }
 
   const prompt = scen ? scenarioPrompt(scen, q, known, answer) : triviaPrompt(q, known, answer, med);
   const r = await fetch('https://api.anthropic.com/v1/messages', {
@@ -137,7 +140,7 @@ async function judge(req, env, ctx) {
   let out;
   try { out = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch { console.error('unparseable reply', JSON.stringify(d).slice(0, 500)); return json({ error: 'bad_reply' }, 502); }
   const res = { valid: !!out.valid, name: String(out.name || answer).slice(0, 60), tier: Math.min(5, Math.max(1, parseInt(out.tier) || 2)) };
-  ctx.waitUntil(caches.default.put(cacheKey, new Response(JSON.stringify(res), { headers: { 'cache-control': 'max-age=604800' } })));
+  if (verdicts) ctx.waitUntil(verdicts.fetch('https://do/put', { method: 'POST', body: JSON.stringify({ k: vKey, res }) }).catch(e => console.error('verdict save', e)));
   return json(res);
 }
 
@@ -380,4 +383,23 @@ export class Room extends DurableObject {
     await this.save(); this.bcast(this.state());
   }
   async webSocketError(ws) { return this.webSocketClose(ws); }
+}
+
+// ---------- saved Claude verdicts ----------
+export class Verdicts extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS v (k TEXT PRIMARY KEY, valid INTEGER, name TEXT, tier INTEGER, t INTEGER)');
+  }
+  async fetch(req) {
+    const b = await req.json();
+    const k = String(b.k || '').slice(0, 1200);
+    if (new URL(req.url).pathname === '/get') {
+      const row = this.ctx.storage.sql.exec('SELECT valid, name, tier FROM v WHERE k = ?', k).toArray()[0];
+      return json(row ? { found: true, res: { valid: !!row.valid, name: row.name, tier: row.tier } } : { found: false });
+    }
+    const res = b.res || {};
+    this.ctx.storage.sql.exec('INSERT OR REPLACE INTO v (k, valid, name, tier, t) VALUES (?, ?, ?, ?, ?)', k, res.valid ? 1 : 0, String(res.name || '').slice(0, 60), parseInt(res.tier) || 2, Date.now());
+    return json({ ok: true });
+  }
 }
