@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Overbuilt</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
@@ -135,13 +135,16 @@ body.med #shade{background:linear-gradient(transparent 0 30%,rgba(28,6,12,.55) 4
 .lvlup{position:fixed;left:50%;top:22vh;transform:translateX(-50%);z-index:9;font:400 clamp(18px,3.4vw,34px) "Press Start 2P";color:var(--gold);text-shadow:0 4px 0 #000,0 0 24px rgba(0,0,0,.6);pointer-events:none;animation:lvl 2.2s ease-out both;white-space:nowrap}
 .lvlup::before{content:"NOW ENTERING";display:block;font-size:.4em;text-align:center;margin-bottom:10px;color:#fff;letter-spacing:.2em}
 @keyframes lvl{0%{opacity:0;transform:translate(-50%,20px) scale(.6)}15%{opacity:1;transform:translate(-50%,0) scale(1.08)}25%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-20px)}}
+@media(pointer:coarse){html{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}.ib{top:max(14px,env(safe-area-inset-top))}#menu{top:calc(max(14px,env(safe-area-inset-top)) + 50px)}.asc{bottom:max(22px,calc(env(safe-area-inset-bottom) + 10px))}}
+@media(max-width:640px){.hud{top:calc(max(14px,env(safe-area-inset-top)) + 54px)}.hud small{font-size:11px}.hud{background:rgba(9,15,28,.78);border:2px solid #24344a;padding:6px 4px}body.med .hud{background:rgba(28,6,12,.8);border-color:#4a1a26}.stage{top:24vh;padding:0 14px 120px;gap:12px}.stage.sc{top:calc(max(14px,env(safe-area-inset-top)) + 140px)}.frm{flex-wrap:nowrap}.sb{flex:none;padding:0 16px}input{font-size:16px;min-width:0}.q{font-size:clamp(24px,7vw,32px)}.scn{font-size:15px;padding:10px 12px}.qs{font-size:20px}.modes{flex-wrap:wrap;justify-content:center;max-width:94vw}.modes button{padding:8px 12px}.box{padding:22px 18px}.box h2{font-size:24px}.tier{font-size:clamp(20px,6.6vw,30px)}.lvlup{white-space:normal;text-align:center;width:90vw}}
+#kb{position:fixed;left:0;top:40%;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
 <canvas id="world"></canvas>
 <div id="shade"></div>
-<div id="ui"></div>
+<div id="ui"></div><input id="kb" aria-hidden="true" tabindex="-1">
 <button class="ib" id="bMenu" aria-label="Menu"><svg viewBox="0 0 8 8"><path fill="#ffd27a" d="M1 1h6v1H1zM1 3.5h6v1H1zM1 6h6v1H1z"/></svg></button>
 <button class="ib" id="bSnd" aria-label="Sound"><svg viewBox="0 0 8 8" id="sndIco"></svg></button>
 <div id="menu" class="hide"><button data-a="title">Title screen</button><button data-a="daily">Daily challenge</button><button data-a="unl">Unlimited run</button><button data-a="reset">Reset stats</button></div>
@@ -1367,7 +1370,7 @@ function build(){
  clouds=[];for(let i=0;i<4;i++)clouds.push({x:r()*W,y:gy-260-r()*140,w:30+r()*40,v:2+r()*4});
 }
 function resize(){S=Math.max(2,Math.round(Math.min(innerHeight/280,innerWidth/300)));W=Math.ceil(innerWidth/S);H=Math.ceil(innerHeight/S);cv.width=W;cv.height=H;X.imageSmoothingEnabled=false;build()}
-addEventListener('resize',resize);resize();
+let rw=innerWidth,rh=innerHeight;addEventListener('resize',()=>{if(TOUCH&&innerWidth===rw&&Math.abs(innerHeight-rh)<rh*.45)return;rw=innerWidth;rh=innerHeight;resize()});resize();
 // camera & character
 const ch={wy:0,tw:null,walk:0};let cam=0,A=0,camT=0,AT=0,shake=0,mode2='title';
 function setView(m){mode2=m}
@@ -1434,7 +1437,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 // ================= UI =================
-const UI=$('ui'),MOD=$('modal');let remoteReady=false,tsWidget=null,subj=LS.get('subj','eng')==='med'?'med':'eng',mode='daily',disc=DISC[LS.get('disc','mech')]?LS.get('disc','mech'):'mech',G=null,timerId=null,sample=undefined,aiOff=false,remoteOff=false,REMOTE=!window.claude&&location.protocol==='https:'&&!/\.pages\.dev$/.test(location.hostname)?'/api/judge':'',onEnter=null;const TIME=30;
+const UI=$('ui'),MOD=$('modal');let remoteReady=false,tsWidget=null,subj=LS.get('subj','eng')==='med'?'med':'eng',mode='daily',disc=DISC[LS.get('disc','mech')]?LS.get('disc','mech'):'mech',G=null,timerId=null,sample=undefined,aiOff=false,remoteOff=false,REMOTE=!window.claude&&location.protocol==='https:'&&!/\.pages\.dev$/.test(location.hostname)?'/api/judge':'',onEnter=null;const TIME=30;const TOUCH=matchMedia('(pointer:coarse)').matches,kbUp=()=>{if(TOUCH)$('kb').focus({preventScroll:true})};
 const ICON={flame:'<svg viewBox="0 0 8 8"><path fill="#ff8a3c" d="M3 0h1v1h1v2h1v1h1v3H6v1H2V7H1V4h1V2h1z"/><path fill="#ffd27a" d="M3 4h1v1h1v2H3z"/></svg>',
  trophy:'<svg viewBox="0 0 8 8"><path fill="#ffd27a" d="M1 0h6v1h1v2H7v1H6v1H5v1h1v2H2V6h1V5H2V4H1V3H0V1h1zM1 1v2h1V1zM6 1v2h1V1z"/></svg>',
  clock:'<svg viewBox="0 0 8 8"><path fill="#8fe3ff" d="M2 0h4v1h1v1h1v4H7v1H6v1H2V7H1V6H0V2h1V1h1zM2 1v1H1v4h1v1h4V6h1V2H6V1z"/><path fill="#8fe3ff" d="M4 2h1v2h1v1H4z"/></svg>',
@@ -1457,7 +1460,7 @@ function title(){if(MED!==(subj==='med')){MED=subj==='med';ALT[6][1]=MED?878:930
  <div class="stats"><div class="stat">${ICON.flame}<div><small>DAILY STREAK</small><b>${st.streak} day${st.streak===1?'':'s'}</b></div></div><div class="stat">${ICON.trophy}<div><small>BEST ASCENT</small><b>${st.best.toLocaleString()} m</b></div></div><div class="stat">${ICON.clock}<div><small>DAILY RESET IN</small><b id="rs">${resetIn()}</b></div></div><div class="stat"><div><small>CLAUDE JUDGE</small><b id="cj">${cjText()}</b></div></div></div></div></div>`;
  $('mD').onclick=()=>{SFX.click();mode='daily';title()};$('mU').onclick=()=>{SFX.click();mode='unl';title()};if($('mM'))$('mM').onclick=()=>{SFX.click();mode='disc';title()};if($('mS'))$('mS').onclick=()=>{SFX.click();mode='scen';title()};$('sE').onclick=()=>{SFX.click();subj='eng';LS.set('subj',subj);title()};$('sM').onclick=()=>{SFX.click();subj='med';LS.set('subj',subj);title()};
  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{SFX.click();disc=b.dataset.d;LS.set('disc',disc);title()});
- $('go').onclick=()=>{SFX.click();if(done){G=done;setView('game');ch.wy=alt2y(G.score*10);report()}else start()};onEnter=()=>$('go').click()}
+ $('go').onclick=()=>{SFX.click();if(!done)kbUp();if(done){G=done;setView('game');ch.wy=alt2y(G.score*10);report()}else start()};onEnter=()=>$('go').click()}
 setInterval(()=>{const e=$('rs');if(e)e.textContent=resetIn()},30000);
 function start(){warmUp();if(subj==='med'&&mode==='disc')mode='unl';const pool=P.filter(p=>p.sub===(mode==='scen'?'scen':subj));const r=mode==='daily'?rng(hash('ob'+(subj==='med'?'med':'')+today())):rng(Date.now());G={mode,date:today(),no:dayNo(),disc:mode==='disc'?disc:null,sub:subj,grp:mode==='scen'?'scen':subj,ps:(mode==='daily'?pick(r,subj,pool,null,true):mode==='unl'?pick(r,subj,pool):mode==='scen'?pick(r,'scen',pool,[[1,1],[2,2],[3,4]]):pick(r,'eng',discPool(disc))).map(p=>p.id),res:[],i:0,score:0};
  document.body.classList.add('play');setView('game');SFX.down();tweenTo(alt2y(0),1500);setTimeout(ask,900)}
@@ -1465,11 +1468,11 @@ function hud(){const m=G.score*10;return `<div class="hud"><div><small>ALTITUDE<
  <div class="gauge">${[7000,4500,3000,1800,1000,400,0].map((v,i)=>`<div style="top:${i/6*100}%">${v.toLocaleString()}</div>`).join('')}<div class="mk" style="top:${gpos(m)}%"></div></div>`}
 function gpos(m){const st=[7000,4500,3000,1800,1000,400,0];for(let i=0;i<6;i++)if(m>=st[i+1]){return (i+(st[i]-m)/(st[i]-st[i+1]))/6*100}return 100}
 function ask(){const p=P[G.ps[G.i]];markSeen(G.grp,p);const TT=p.scen?60:TIME;let left=TT,busy=false,lastSec=TT,ctl=null;onEnter=null;
- UI.innerHTML=hud()+`<div class="stage"><div class="tmr" id="tmr"><b id="ts">${TT}s</b><div class="bar"><span id="tb" style="width:100%"></span></div></div>
+ UI.innerHTML=hud()+`<div class="stage${p.scen?' sc':''}"><div class="tmr" id="tmr"><b id="ts">${TT}s</b><div class="bar"><span id="tb" style="width:100%"></span></div></div>
  <div class="cat">${esc(p.cat.toUpperCase())}</div>${p.scen?`<div class="scn"><p>${esc(p.scen)}</p>${p.info?`<div class="vit">${p.info.split('|').map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}</div>`:''}<h2 class="q${p.scen?' qs':''}">${esc(p.q)}</h2>
- <div class="frm"><input id="in" placeholder="${p.num?'Enter a number':'Type your answer'}" ${p.num?'inputmode="decimal"':''} maxlength="80" aria-label="Your answer" spellcheck="false" autocomplete="off" enterkeyhint="go"><button class="sb" id="sbm" type="button">Submit</button></div>
+ <div class="frm"><input id="in" placeholder="${p.num?'Enter a number':'Type your answer'}" ${p.num?'inputmode="decimal"':''} maxlength="80" aria-label="Your answer" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" enterkeyhint="go"><button class="sb" id="sbm" type="button">Submit</button></div>
  <button class="lnk" id="skip" type="button">Skip prompt</button><div class="chk hide" id="chk">${MED?'CALLING MEDICAL CONTROL…':'CHECKING WITH THE SITE ENGINEER…'}</div></div>`;
- const inp=$('in');inp.focus();inp.oninput=()=>SFX.key();
+ const inp=$('in');inp.focus({preventScroll:true});inp.oninput=()=>SFX.key();
  clearInterval(timerId);timerId=setInterval(()=>{if(busy)return;left-=.25;const s=Math.ceil(Math.max(0,left));$('tb').style.width=Math.max(0,left/TT*100)+'%';$('ts').textContent=s+'s';
   if(left<=5){$('tmr').classList.add('low');if(s<lastSec)SFX.tick()}lastSec=s;if(left<=0){if(ctl)ctl.abort();finish(null,'Out of time')}},250);
  $('skip').onclick=()=>{SFX.click();if(ctl)ctl.abort();finish(null,'Skipped')};
@@ -1521,7 +1524,7 @@ function finish(hit,why,raw,note){clearInterval(timerId);const p=P[G.ps[G.i]];
  <button class="asc" id="asc">${G.i<6?'ASCEND':'FINISH SHIFT'}</button>`;
  if($('all'))$('all').onclick=()=>{SFX.click();modal(`<h2>Accepted answers <button class="x" id="mx" aria-label="Close">✕</button></h2><p>${esc(p.q)}</p><div class="tl">${[5,4,3,2,1].map(t=>`<div><b style="color:${['','#c8d6e8','#8fe3ff','#9fd38a','#c99bff','#ffd27a'][t]}">${TIERS[t].n.toUpperCase()}</b> ${p.ans.filter(a=>a.tier===t).map(a=>a.name===r.name?`<mark>${esc(cap(a.name))}</mark>`:esc(cap(a.name))).join(' · ')}</div>`).join('')}</div>`)};
  let gone=false;const go=()=>{if(gone)return;gone=true;onEnter=null;SFX.click();const L0=lvl((G.score-r.pts)*10),L1=lvl(G.score*10);if(r.pts){SFX.up();tweenTo(alt2y(G.score*10),1500)}if(L1!==L0)setTimeout(()=>{const d=document.createElement('div');d.className='lvlup';d.textContent=L1.toUpperCase();document.body.appendChild(d);SFX.fan();spark(30,MED?['#ff8f8f','#fff']:['#ffd27a','#fff','#8fe3ff']);setTimeout(()=>d.remove(),2200)},1300);G.i++;UI.innerHTML=hud();setTimeout(()=>{G.i<7?ask():end()},r.pts?1450:250)};
- $('asc').onclick=go;setTimeout(()=>{onEnter=go},350);$('asc').focus()}
+ $('asc').onclick=()=>{if(G.i<6)kbUp();go()};setTimeout(()=>{onEnter=go},350);if(!TOUCH)$('asc').focus()}
 function modal(html){MOD.innerHTML=`<div class="mod" id="mbg"><div class="box">${html}</div></div>`;const close=()=>{MOD.innerHTML=''};$('mbg').onclick=e=>{if(e.target.id==='mbg')close()};const x=$('mx');if(x)x.onclick=close}
 function end(){const m=G.score*10;if(G.mode==='daily'){LS.set(DK(G.date),G);const st=LS.get(SK(),{streak:0,last:null,best:0});if(st.last!==G.date){st.streak=st.last===yday()?st.streak+1:1;st.last=G.date}st.best=Math.max(st.best,m);LS.set(SK(),st)}
  else{const st=LS.get(SK(),{streak:0,last:null,best:0});st.best=Math.max(st.best,m);LS.set(SK(),st)}
