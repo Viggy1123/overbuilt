@@ -120,7 +120,7 @@ async function judge(req, env, ctx) {
   if (!page.includes(norm(q)) || (scen && !page.includes(norm(scen)))) return json({ error: 'unknown_question' }, 400);
 
   // Permanent verdict store: once Claude rules on an answer, everyone gets the same result for free, across deploys.
-  const vKey = ['v2', q, scen, answer.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()].join('|');
+  const vKey = ['v3', q, scen, answer.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()].join('|');
   const verdicts = env.VERDICTS?.get(env.VERDICTS.idFromName('all'));
   if (verdicts) {
     const hit = await verdicts.fetch('https://do/get', { method: 'POST', body: JSON.stringify({ k: vKey }) }).then(r => r.json()).catch(() => null);
@@ -152,7 +152,7 @@ Player's answer: "${v}"
 Rules:
 1. The answer must be a real, specific example of exactly what the prompt asks for, as literally worded. Answers from a neighboring subject are invalid (for example, SSH is a networking protocol, so it is NOT an operating-systems term).
 2. Too vague or generic is invalid: an everyday word that does not name a specific thing in this field (for example "string" for a part of a parachute system, "wheel" for a part of a water treatment plant, "metal", "machine", "part"). The exception: if a casual word clearly means one listed answer (for example "strings" for suspension lines), accept it as that listed answer.
-3. If it is the same thing as a listed answer (synonym, misspelling, abbreviation, plural, casual name), use that listed answer's exact name and tier.
+3. Before rejecting, check every listed answer: if the player's answer is the same thing or states the same fact in different words (synonym, misspelling, abbreviation, plural, casual or clinical name, or a description of the same finding, e.g. "high SpO2" for "falsely normal pulse ox" in carbon monoxide poisoning), it is valid: use that listed answer's exact name and tier.
 4. For a new valid answer, set the tier by how specialized it is compared with the listed answers. Tier 4-5 only for precise technical terms a working ${med ? 'clinician' : 'engineer'} would know; common or plain-language answers are tier 1-2.
 Be generous with spelling, never with meaning.
 Reply with only JSON, reason first: {"reason": "under 12 words", "valid": true or false, "name": "short name", "tier": 1-5}`;
