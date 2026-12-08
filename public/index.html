@@ -1792,7 +1792,7 @@ function ask(){const p=P[G.ps[G.i]];markSeen(G.grp,p);const TT=p.scen?60:TIME;le
 const cjText=()=>sample&&!aiOff?'ON':REMOTE&&!remoteOff?(remoteReady?'ON':'…'):sample===undefined?'…':'OFF';const cjUp=()=>{const e=$('cj');if(e)e.textContent=cjText()};
 let warm=null;const HIDE=['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'];
 function warmUp(){if(!sample||aiOff||warm)return;warm=sample('Reply with the single word OK.',{modelTier:'quick',cache:{gcTime:86400000}}).catch(e=>{if(e&&HIDE.includes(e.code)){aiOff=true;cjUp()}})}
-async function judge(p,v,signal){const ck='ai3_'+(p.scen||'')+p.q+'_'+toks(v).join(' ');const c=LS.get(ck,undefined);if(c)return{ok:true,res:{ans:c.ans,input:v,ai:true}};
+async function judge(p,v,signal){const ck='ai4_'+(p.scen||'')+p.q+'_'+toks(v).join(' ');const c=LS.get(ck,undefined);if(c)return{ok:true,res:{ans:c.ans,input:v,ai:true}};
  const known=p.ans.map(a=>a.name+' ('+a.tier+')').join('; ');
  const prompt=p.scen?`You grade answers in an EMT scenario quiz. Score how close the player's answer is to the BEST answer, the way an EMT instructor would grade it under standard EMT-Basic training.
 Scenario: "${p.scen}"
