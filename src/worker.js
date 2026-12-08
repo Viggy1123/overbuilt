@@ -120,7 +120,7 @@ async function judge(req, env, ctx) {
   if (!page.includes(norm(q)) || (scen && !page.includes(norm(scen)))) return json({ error: 'unknown_question' }, 400);
 
   // Permanent verdict store: once Claude rules on an answer, everyone gets the same result for free, across deploys.
-  const vKey = [q, scen, answer.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()].join('|');
+  const vKey = ['v2', q, scen, answer.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()].join('|');
   const verdicts = env.VERDICTS?.get(env.VERDICTS.idFromName('all'));
   if (verdicts) {
     const hit = await verdicts.fetch('https://do/get', { method: 'POST', body: JSON.stringify({ k: vKey }) }).then(r => r.json()).catch(() => null);
@@ -132,7 +132,7 @@ async function judge(req, env, ctx) {
     method: 'POST',
     headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     // Thinking off + low effort: short JSON reply, no billed thinking tokens.
-    body: JSON.stringify({ model: env.MODEL || 'claude-haiku-5-5', max_tokens: 100, thinking: { type: 'disabled' }, output_config: { effort: 'low' }, messages: [{ role: 'user', content: prompt }] }),
+    body: JSON.stringify({ model: env.MODEL || 'claude-haiku-5-5', max_tokens: 160, thinking: { type: 'disabled' }, output_config: { effort: 'low' }, messages: [{ role: 'user', content: prompt }] }),
   });
   if (!r.ok) { console.error('anthropic', r.status, await r.text()); return json({ error: 'upstream_' + r.status }, 502); }
   const d = await r.json();
@@ -145,13 +145,17 @@ async function judge(req, env, ctx) {
 }
 
 function triviaPrompt(q, known, v, med) {
-  return `You are the judge for an ${med ? 'EMT / emergency medicine' : 'engineering'} trivia word game (like Krillion). The player types one answer to a prompt. Rarer valid answers score more.
+  return `You are the strict judge for an ${med ? 'EMT / emergency medicine' : 'engineering'} trivia word game (like Krillion). Players type one answer, and rarer valid answers score more, so players sometimes try vague or sideways guesses to farm points. Do not reward that.
 Prompt: "${q}"
-Answers already on the list, with rarity tier (1 = most people think of it, 5 = deep cut): ${known}
+Answers on the list, with rarity tier (1 = what most people would say, 5 = deep cut only an expert would know): ${known}
 Player's answer: "${v}"
-Judge the answer against the prompt AS LITERALLY WORDED, the way a fair, knowledgeable ${med ? 'EMT instructor' : 'engineering professor'} would. The list is only a sample, so correct answers may be missing from it. Be generous with spelling, abbreviations, synonyms and phrasing, but strict about the category: the answer must genuinely be what the prompt asks for. An answer from a neighboring subject is invalid (for example, SSH is a networking protocol, so it is NOT an operating-systems term). Accept reasonable readings of the prompt. Reject answers that are clearly wrong, nonsense, a joke, or too vague.
-If it is the same thing as a listed answer, use that answer's exact name and tier. Otherwise give a short name and a rarity tier calibrated against the listed answers.
-Reply with only JSON: {"valid": true or false, "name": "short name", "tier": 1-5}`;
+Rules:
+1. The answer must be a real, specific example of exactly what the prompt asks for, as literally worded. Answers from a neighboring subject are invalid (for example, SSH is a networking protocol, so it is NOT an operating-systems term).
+2. Too vague or generic is invalid: an everyday word that does not name a specific thing in this field (for example "string" for a part of a parachute system, "wheel" for a part of a water treatment plant, "metal", "machine", "part"). The exception: if a casual word clearly means one listed answer (for example "strings" for suspension lines), accept it as that listed answer.
+3. If it is the same thing as a listed answer (synonym, misspelling, abbreviation, plural, casual name), use that listed answer's exact name and tier.
+4. For a new valid answer, set the tier by how specialized it is compared with the listed answers. Tier 4-5 only for precise technical terms a working ${med ? 'clinician' : 'engineer'} would know; common or plain-language answers are tier 1-2.
+Be generous with spelling, never with meaning.
+Reply with only JSON, reason first: {"reason": "under 12 words", "valid": true or false, "name": "short name", "tier": 1-5}`;
 }
 
 function scenarioPrompt(scen, q, known, v) {
