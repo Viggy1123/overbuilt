@@ -1838,10 +1838,10 @@ function vsStand(){const st=VS.st,box=$('vsst');if(!box)return;if(!st){box.inner
 if(ONLINE){const m=/^#r=([A-Z2-9]{6})$/.exec(location.hash);if(m){history.replaceState(null,'',location.pathname);askName(()=>whenReady(()=>{vsConnect(m[1]);lobby()}))}}
 
 title();
-function remoteSession(){if(!window.turnstile||tsWidget===null)return;try{turnstile.reset(tsWidget)}catch(e){}}
+function remoteSession(){if(!window.turnstile||tsWidget===null)return;const b=document.querySelector('[data-ts]');if(b)b.style.display='';try{turnstile.reset(tsWidget)}catch(e){}}
 async function remoteInit(){try{const c=await fetch('/api/config').then(r=>r.ok?r.json():null);if(!c||!c.enabled){remoteOff=true;cjUp();if(mode2==='title')title();return}
- const box=document.createElement('div');box.style.cssText='position:fixed;bottom:12px;right:12px;z-index:20';document.body.appendChild(box);
- window.obTs=()=>{tsWidget=turnstile.render(box,{sitekey:c.siteKey,appearance:'interaction-only',callback:async tok=>{const r=await fetch('/api/session',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:tok})});remoteReady=r.ok;if(!r.ok&&r.status===403){remoteOff=true;if(mode2==='title')title()}cjUp()},'error-callback':()=>{remoteReady=false;cjUp()},'expired-callback':()=>{remoteReady=false;cjUp();remoteSession()}})};
+ const box=document.createElement('div');box.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20';box.dataset.ts='1';document.body.appendChild(box);
+ window.obTs=()=>{tsWidget=turnstile.render(box,{sitekey:c.siteKey,appearance:'interaction-only',callback:async tok=>{setTimeout(()=>{box.style.display='none'},700);const r=await fetch('/api/session',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:tok})});remoteReady=r.ok;if(!r.ok&&r.status===403){remoteOff=true;if(mode2==='title')title()}cjUp()},'error-callback':()=>{box.style.display='';remoteReady=false;cjUp()},'expired-callback':()=>{box.style.display='';remoteReady=false;cjUp();remoteSession()}})};
  const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=obTs&render=explicit';sc.async=true;document.head.appendChild(sc)}catch(e){remoteOff=true;cjUp()}}
 if(REMOTE)remoteInit();
 if(window.claude?.use)window.claude.use('sample').then(s=>{sample=s;cjUp();if(!s)console.warn('Claude checks unavailable in this view')}).catch(e=>{sample=null;cjUp();console.warn('sample load failed',e)});else{sample=null;cjUp()}
