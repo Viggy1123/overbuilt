@@ -120,7 +120,7 @@ async function judge(req, env, ctx) {
   if (!page.includes(norm(q)) || (scen && !page.includes(norm(scen)))) return json({ error: 'unknown_question' }, 400);
 
   // Permanent verdict store: once Claude rules on an answer, everyone gets the same result for free, across deploys.
-  const vKey = ['v3', q, scen, answer.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()].join('|');
+  const vKey = ['v4', q, scen, answer.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()].join('|');
   const verdicts = env.VERDICTS?.get(env.VERDICTS.idFromName('all'));
   if (verdicts) {
     const hit = await verdicts.fetch('https://do/get', { method: 'POST', body: JSON.stringify({ k: vKey }) }).then(r => r.json()).catch(() => null);
@@ -145,16 +145,16 @@ async function judge(req, env, ctx) {
 }
 
 function triviaPrompt(q, known, v, med) {
-  return `You are the strict judge for an ${med ? 'EMT / emergency medicine' : 'engineering'} trivia word game (like Krillion). Players type one answer, and rarer valid answers score more, so players sometimes try vague or sideways guesses to farm points. Do not reward that.
+  return `You are a fair judge for a ${med ? 'medical and emergency services (EMS, fire, nursing, pharmacy)' : 'engineering'} trivia word game (like Krillion). The player types one answer; rarer valid answers score more. The list below is only a sample: many correct answers are missing from it, and your job is to catch those.
 Prompt: "${q}"
 Answers on the list, with rarity tier (1 = what most people would say, 5 = deep cut only an expert would know): ${known}
 Player's answer: "${v}"
-Rules:
-1. The answer must be a real, specific example of exactly what the prompt asks for, as literally worded. Answers from a neighboring subject are invalid (for example, SSH is a networking protocol, so it is NOT an operating-systems term).
-2. Too vague or generic is invalid: an everyday word that does not name a specific thing in this field (for example "string" for a part of a parachute system, "wheel" for a part of a water treatment plant, "metal", "machine", "part"). The exception: if a casual word clearly means one listed answer (for example "strings" for suspension lines), accept it as that listed answer.
-3. Before rejecting, check every listed answer: if the player's answer is the same thing or states the same fact in different words (synonym, misspelling, abbreviation, plural, casual or clinical name, or a description of the same finding, e.g. "high SpO2" for "falsely normal pulse ox" in carbon monoxide poisoning), it is valid: use that listed answer's exact name and tier.
-4. For a new valid answer, set the tier by how specialized it is compared with the listed answers. Tier 4-5 only for precise technical terms a working ${med ? 'clinician' : 'engineer'} would know; common or plain-language answers are tier 1-2.
-Be generous with spelling, never with meaning.
+Accept the answer if a knowledgeable ${med ? 'instructor' : 'engineering professor'} grading this quiz would mark it correct. That includes:
+- the same thing as a listed answer in other words (synonym, abbreviation, plural, misspelling, lay or technical name, or a description of the same finding, e.g. "high SpO2" for "falsely normal pulse ox" in carbon monoxide poisoning): use that listed answer's exact name and tier;
+- any other real example of what the prompt asks, even if it is broad, plain-language or only partly specific (accept those at tier 1-2);
+- reasonable readings of the prompt, and answers that fit it even if they overlap a neighboring topic.
+Reject only if it is wrong, not an example of what the prompt asks, nonsense, a joke, or a word so generic it names nothing in particular (e.g. "part", "thing", "metal", "machine", or "string" for a part of a parachute system and "wheel" for a part of a water treatment plant). When you are unsure but it is plausibly correct, accept it at tier 1-2.
+Tiers for new answers: 1-2 for common or plain-language answers, 3 for solid specific answers, 4-5 only for precise technical terms a working ${med ? 'clinician or responder' : 'engineer'} would know.
 Reply with only JSON, reason first: {"reason": "under 12 words", "valid": true or false, "name": "short name", "tier": 1-5}`;
 }
 
