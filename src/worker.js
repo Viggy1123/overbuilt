@@ -127,7 +127,7 @@ async function judge(req, env, ctx) {
     if (hit && hit.found) return json(hit.res);
   }
 
-  const prompt = scen ? scenarioPrompt(scen, q, known, answer) : triviaPrompt(q, known, answer, med);
+  const prompt = scen ? scenarioPrompt(scen, q, known, answer) : triviaPrompt(q, known, answer, body.sub === 'hr' ? 'hr' : med ? 'med' : 'eng');
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
@@ -144,17 +144,18 @@ async function judge(req, env, ctx) {
   return json(res);
 }
 
-function triviaPrompt(q, known, v, med) {
-  return `You are a fair judge for a ${med ? 'medical and emergency services (EMS, fire, nursing, pharmacy)' : 'engineering'} trivia word game (like Krillion). The player types one answer; rarer valid answers score more. The list below is only a sample: many correct answers are missing from it, and your job is to catch those.
+function triviaPrompt(q, known, v, field) {
+  const med = field === 'med', hr = field === 'hr';
+  return `You are a fair judge for a ${med ? 'medical and emergency services (EMS, fire, nursing, pharmacy)' : hr ? 'human resources (HR)' : 'engineering'} trivia word game (like Krillion). The player types one answer; rarer valid answers score more. The list below is only a sample: many correct answers are missing from it, and your job is to catch those.
 Prompt: "${q}"
 Answers on the list, with rarity tier (1 = what most people would say, 5 = deep cut only an expert would know): ${known}
 Player's answer: "${v}"
-Accept the answer if a knowledgeable ${med ? 'instructor' : 'engineering professor'} grading this quiz would mark it correct. That includes:
+Accept the answer if a knowledgeable ${med ? 'instructor' : hr ? 'HR professional' : 'engineering professor'} grading this quiz would mark it correct. That includes:
 - the same thing as a listed answer in other words (synonym, abbreviation, plural, misspelling, lay or technical name, or a description of the same finding, e.g. "high SpO2" for "falsely normal pulse ox" in carbon monoxide poisoning): use that listed answer's exact name and tier;
 - any other real example of what the prompt asks, even if it is broad, plain-language or only partly specific (accept those at tier 1-2);
 - reasonable readings of the prompt, and answers that fit it even if they overlap a neighboring topic.
 Reject only if it is wrong, not an example of what the prompt asks, nonsense, a joke, or a word so generic it names nothing in particular (e.g. "part", "thing", "metal", "machine", or "string" for a part of a parachute system and "wheel" for a part of a water treatment plant). When you are unsure but it is plausibly correct, accept it at tier 1-2.
-Tiers for new answers: 1-2 for common or plain-language answers, 3 for solid specific answers, 4-5 only for precise technical terms a working ${med ? 'clinician or responder' : 'engineer'} would know.
+Tiers for new answers: 1-2 for common or plain-language answers, 3 for solid specific answers, 4-5 only for precise technical terms a working ${med ? 'clinician or responder' : hr ? 'HR professional' : 'engineer'} would know.
 Reply with only JSON, reason first: {"reason": "under 12 words", "valid": true or false, "name": "short name", "tier": 1-5}`;
 }
 
